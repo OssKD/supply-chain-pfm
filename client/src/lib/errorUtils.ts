@@ -78,6 +78,8 @@ function collectStringLeaves(value: unknown, out: Set<string>, depth: number): v
   if (value instanceof Error) {
     collectStringLeaves(value.message, out, depth + 1)
     collectStringLeaves((value as Error & { cause?: unknown }).cause, out, depth + 1)
+    // web3 v4 keeps the encoded revert reason in `data` on the nested error
+    collectStringLeaves((value as Error & { data?: unknown }).data, out, depth + 1)
     return
   }
   if (!isRecord(value)) {
@@ -212,6 +214,20 @@ export const parseTransactionError = (err: unknown): ParsedError => {
     }
   }
 
+  if (lowerMessage.includes('insufficient stock')) {
+    return {
+      message: 'Not enough stock: the quantity is higher than the units available for this step.',
+      type: 'validation',
+    }
+  }
+
+  if (lowerMessage.includes('invalid quantity')) {
+    return {
+      message: 'The quantity must be a whole number greater than zero.',
+      type: 'validation',
+    }
+  }
+
   if (lowerMessage.includes('wrong seller')) {
     return {
       message: 'This action must be performed by the same seller who listed the product.',
@@ -295,7 +311,7 @@ export const parseTransactionError = (err: unknown): ParsedError => {
     lowerMessage.includes('connection')
   ) {
     return {
-      message: 'Network or wallet connection issue. Check your wallet and RPC, then try again.',
+      message: `Network or wallet connection issue. Check your wallet and RPC, then try again.\nDétail : ${rawMessage.slice(0, 300)}`,
       type: 'network',
     }
   }

@@ -86,14 +86,15 @@ export const switchToNetwork = async (chainId: string | number) => {
           params: [
             {
               chainId: chainIdHex,
-              chainName: chainIdNum === 1337 || chainIdNum === 5777 ? 'Ganache Local' : 'Hardhat Local',
+              chainName: chainIdNum === 5777 ? 'Ganache Local' : 'Hardhat Local',
               nativeCurrency: {
                 name: 'ETH',
                 symbol: 'ETH',
                 decimals: 18,
               },
-              rpcUrls: chainIdNum === 1337 || chainIdNum === 5777
-                ? ['http://127.0.0.1:7545'] 
+              // Hardhat node (chainId 1337) -> 8545, Ganache (5777) -> 7545
+              rpcUrls: chainIdNum === 5777
+                ? ['http://127.0.0.1:7545']
                 : ['http://127.0.0.1:8545'],
             },
           ],

@@ -18,18 +18,11 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { type ProductRow, getStageBadgeClass, normalizeProduct } from '@/lib/supplyChain'
+import { parsePositiveInt } from '@/lib/utils'
+import { loadChainData, stockUnits, type ChainData } from '@/lib/chainData'
+import { ROLE, type ProductRow, getStageBadgeClass, normalizeProduct } from '@/lib/supplyChain'
 
 type ChainContract = Awaited<ReturnType<typeof getContract>>['contract']
-
-/** Trimmed digits-only base-10 id, must be a safe positive integer (matches on-chain product id). */
-function parseChainProductId(raw: string): number | null {
-  const t = raw.trim()
-  if (!/^\d+$/.test(t)) return null
-  const n = Number.parseInt(t, 10)
-  if (!Number.isSafeInteger(n) || n <= 0) return null
-  return n
-}
 
 export default function SupplyMaterials() {
   const router = useRouter()
@@ -39,6 +32,11 @@ export default function SupplyMaterials() {
   const [products, setProducts] = useState<{ [key: number]: ProductRow }>({})
   const [productStages, setProductStages] = useState<{ [key: number]: string }>({})
   const [productId, setProductId] = useState('')
+  const [chainData, setChainData] = useState<ChainData | null>(null)
+  const [distributeQty, setDistributeQty] = useState('')
+  const [listQty, setListQty] = useState('')
+  const [listDistributorId, setListDistributorId] = useState('')
+  const [soldQty, setSoldQty] = useState('')
 
   async function loadBlockchainData() {
     try {
@@ -60,6 +58,7 @@ export default function SupplyMaterials() {
 
       setProducts(productsById)
       setProductStages(stagesByProductId)
+      setChainData(await loadChainData(contract))
       setLoader(false)
     } catch (err: unknown) {
       console.error('Error loading blockchain data:', err)
@@ -82,7 +81,7 @@ export default function SupplyMaterials() {
 
   const handleSupplyProduct = async (event: React.FormEvent) => {
     event.preventDefault()
-    const chainId = parseChainProductId(productId)
+    const chainId = parsePositiveInt(productId)
     if (chainId === null) {
       showNotification('Enter a positive whole-number product ID (digits only).', 'error')
       return
@@ -108,7 +107,7 @@ export default function SupplyMaterials() {
 
   const handleProcessProduct = async (event: React.FormEvent) => {
     event.preventDefault()
-    const chainId = parseChainProductId(productId)
+    const chainId = parsePositiveInt(productId)
     if (chainId === null) {
       showNotification('Enter a positive whole-number product ID (digits only).', 'error')
       return
@@ -134,9 +133,14 @@ export default function SupplyMaterials() {
 
   const handleDistributeProduct = async (event: React.FormEvent) => {
     event.preventDefault()
-    const chainId = parseChainProductId(productId)
+    const chainId = parsePositiveInt(productId)
     if (chainId === null) {
       showNotification('Enter a positive whole-number product ID (digits only).', 'error')
+      return
+    }
+    const quantity = parsePositiveInt(distributeQty)
+    if (quantity === null) {
+      showNotification('The quantity must be a whole number greater than zero.', 'error')
       return
     }
     try {
@@ -146,9 +150,10 @@ export default function SupplyMaterials() {
       }
       const account = await getActiveAccount()
       setCurrentAccount(account)
-      const receipt = await supplyChain.methods.distributeProduct(chainId).send({ from: account })
+      const receipt = await supplyChain.methods.distributeProduct(chainId, quantity).send({ from: account })
       if (receipt) {
         void loadBlockchainData()
+        setDistributeQty('')
         showNotification('Distributor step recorded.', 'success')
       }
     } catch (err: unknown) {
@@ -160,9 +165,19 @@ export default function SupplyMaterials() {
 
   const handleListForSale = async (event: React.FormEvent) => {
     event.preventDefault()
-    const chainId = parseChainProductId(productId)
+    const chainId = parsePositiveInt(productId)
     if (chainId === null) {
       showNotification('Enter a positive whole-number product ID (digits only).', 'error')
+      return
+    }
+    const quantity = parsePositiveInt(listQty)
+    if (quantity === null) {
+      showNotification('The quantity must be a whole number greater than zero.', 'error')
+      return
+    }
+    const distributorId = parsePositiveInt(listDistributorId)
+    if (distributorId === null) {
+      showNotification('Choose the distributor the units come from.', 'error')
       return
     }
     try {
@@ -172,9 +187,10 @@ export default function SupplyMaterials() {
       }
       const account = await getActiveAccount()
       setCurrentAccount(account)
-      const receipt = await supplyChain.methods.listForSale(chainId).send({ from: account })
+      const receipt = await supplyChain.methods.listForSale(chainId, distributorId, quantity).send({ from: account })
       if (receipt) {
         void loadBlockchainData()
+        setListQty('')
         showNotification('Seller listing recorded.', 'success')
       }
     } catch (err: unknown) {
@@ -186,9 +202,14 @@ export default function SupplyMaterials() {
 
   const handleMarkProductSold = async (event: React.FormEvent) => {
     event.preventDefault()
-    const chainId = parseChainProductId(productId)
+    const chainId = parsePositiveInt(productId)
     if (chainId === null) {
       showNotification('Enter a positive whole-number product ID (digits only).', 'error')
+      return
+    }
+    const quantity = parsePositiveInt(soldQty)
+    if (quantity === null) {
+      showNotification('The quantity must be a whole number greater than zero.', 'error')
       return
     }
     try {
@@ -198,10 +219,11 @@ export default function SupplyMaterials() {
       }
       const account = await getActiveAccount()
       setCurrentAccount(account)
-      const receipt = await supplyChain.methods.markProductSold(chainId).send({ from: account })
+      const receipt = await supplyChain.methods.markProductSold(chainId, quantity).send({ from: account })
       if (receipt) {
         void loadBlockchainData()
-        showNotification('Product marked as sold.', 'success')
+        setSoldQty('')
+        showNotification('Sale recorded.', 'success')
       }
     } catch (err: unknown) {
       console.error('Transaction error:', err)
@@ -220,6 +242,15 @@ export default function SupplyMaterials() {
       </div>
     )
   }
+
+  const selectedId = parsePositiveInt(productId)
+  const unitsAt = (role: number, actorId?: number) =>
+    chainData && selectedId ? stockUnits(chainData, { productId: selectedId, role, actorId }) : 0
+  const distributors = chainData?.actors.filter((a) => a.role === ROLE.DISTRIBUTOR) ?? []
+  const mySellerId = chainData?.actors.find(
+    (a) => a.role === ROLE.SELLER && a.addr.toLowerCase() === currentAccount.toLowerCase(),
+  )?.id
+  const mySellerStock = mySellerId ? unitsAt(ROLE.SELLER, mySellerId) : 0
 
   return (
     <DashboardPageShell heading="Supply Materials" subheading="Advance products on chain">
@@ -351,6 +382,7 @@ export default function SupplyMaterials() {
                     <TableHead>ID</TableHead>
                     <TableHead>Name</TableHead>
                     <TableHead>Description</TableHead>
+                    <TableHead className="text-right">Sold / total</TableHead>
                     <TableHead>Current stage</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -367,6 +399,9 @@ export default function SupplyMaterials() {
                         </TableCell>
                         <TableCell>{products[chainProductId].name}</TableCell>
                         <TableCell>{products[chainProductId].description}</TableCell>
+                        <TableCell className="text-right tabular-nums">
+                          {products[chainProductId].soldQuantity} / {products[chainProductId].quantity}
+                        </TableCell>
                         <TableCell>
                           <Badge className={getStageBadgeClass(stage)}>{stage}</Badge>
                         </TableCell>
@@ -476,7 +511,7 @@ export default function SupplyMaterials() {
               </div>
               <div className="flex-1">
                 <h5 className="text-xl font-bold text-foreground">Step 3: Distribution</h5>
-                <p className="mt-1 text-sm text-muted-foreground">Registered distributor · In transit → For sale</p>
+                <p className="mt-1 text-sm text-muted-foreground">Registered distributor · takes units from the producer (can be repeated)</p>
                 <div className="mt-3 space-y-2 border-t border-purple-500/20 pt-3 text-xs text-muted-foreground">
                   <p>
                     <span className="font-semibold text-foreground">Action by:</span> Distributor
@@ -497,7 +532,21 @@ export default function SupplyMaterials() {
               </div>
               <div className="rounded-full bg-purple-500 px-3 py-1 text-xs font-bold text-white">3</div>
             </div>
-            <form onSubmit={handleDistributeProduct} className="flex gap-3">
+            <form onSubmit={handleDistributeProduct} className="flex flex-wrap items-center gap-3">
+              <Input
+                type="number"
+                min={1}
+                step={1}
+                value={distributeQty}
+                onChange={(event) => setDistributeQty(event.target.value)}
+                placeholder="Quantity"
+                aria-label="Quantity taken from the producer"
+                className="w-32 bg-background"
+                required
+              />
+              <span className="text-xs text-muted-foreground">
+                {selectedId ? `Available at the producer: ${unitsAt(ROLE.PRODUCER)}` : 'Enter a product ID above'}
+              </span>
               <Button type="submit" className="flex items-center px-8 py-3">
                 <svg className="mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
@@ -517,7 +566,7 @@ export default function SupplyMaterials() {
               <div className="flex-1">
                 <h5 className="text-xl font-bold text-foreground">Step 4: List for sale</h5>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Registered seller · records listing (stage stays For sale)
+                  Registered seller · takes units from a distributor and lists them (can be repeated)
                 </p>
                 <div className="mt-3 space-y-2 border-t border-orange-500/20 pt-3 text-xs text-muted-foreground">
                   <p>
@@ -532,7 +581,36 @@ export default function SupplyMaterials() {
               </div>
               <div className="rounded-full bg-orange-500 px-3 py-1 text-xs font-bold text-white">4</div>
             </div>
-            <form onSubmit={handleListForSale} className="flex gap-3">
+            <form onSubmit={handleListForSale} className="flex flex-wrap items-center gap-3">
+              <select
+                value={listDistributorId}
+                onChange={(event) => setListDistributorId(event.target.value)}
+                aria-label="Distributor the units come from"
+                className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+                required
+              >
+                <option value="">Take from distributor…</option>
+                {distributors.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                    {selectedId ? ` (${unitsAt(ROLE.DISTRIBUTOR, d.id)} in stock)` : ''}
+                  </option>
+                ))}
+              </select>
+              <Input
+                type="number"
+                min={1}
+                step={1}
+                value={listQty}
+                onChange={(event) => setListQty(event.target.value)}
+                placeholder="Quantity"
+                aria-label="Quantity taken from the distributor"
+                className="w-32 bg-background"
+                required
+              />
+              <span className="text-xs text-muted-foreground">
+                {selectedId ? `Available at distributors: ${unitsAt(ROLE.DISTRIBUTOR)}` : 'Enter a product ID above'}
+              </span>
               <Button type="submit" className="flex items-center px-8 py-3">
                 <svg className="mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
@@ -550,11 +628,11 @@ export default function SupplyMaterials() {
                 </svg>
               </div>
               <div className="flex-1">
-                <h5 className="text-xl font-bold text-foreground">Step 5: Mark sold</h5>
-                <p className="mt-1 text-sm text-muted-foreground">Same seller who listed · For sale → Sold</p>
+                <h5 className="text-xl font-bold text-foreground">Step 5: Sell</h5>
+                <p className="mt-1 text-sm text-muted-foreground">Registered seller · sells units from its own stock (stage becomes Sold when every unit is sold)</p>
                 <div className="mt-3 space-y-2 border-t border-red-500/20 pt-3 text-xs text-muted-foreground">
                   <p>
-                    <span className="font-semibold text-foreground">Action by:</span> Seller (same wallet that listed)
+                    <span className="font-semibold text-foreground">Action by:</span> Seller (from its own stock)
                   </p>
                   <p>
                     <span className="font-semibold text-foreground">Who sees it:</span> Seller submits the final move;
@@ -565,12 +643,30 @@ export default function SupplyMaterials() {
               </div>
               <div className="rounded-full bg-red-500 px-3 py-1 text-xs font-bold text-white">5</div>
             </div>
-            <form onSubmit={handleMarkProductSold} className="flex gap-3">
+            <form onSubmit={handleMarkProductSold} className="flex flex-wrap items-center gap-3">
+              <Input
+                type="number"
+                min={1}
+                step={1}
+                value={soldQty}
+                onChange={(event) => setSoldQty(event.target.value)}
+                placeholder="Quantity"
+                aria-label="Quantity sold"
+                className="w-32 bg-background"
+                required
+              />
+              <span className="text-xs text-muted-foreground">
+                {selectedId
+                  ? mySellerId
+                    ? `Your stock: ${mySellerStock}`
+                    : 'Connect a registered seller to see its stock'
+                  : 'Enter a product ID above'}
+              </span>
               <Button type="submit" className="flex items-center px-8 py-3">
                 <svg className="mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                 </svg>
-                Mark as sold
+                Record sale
               </Button>
             </form>
           </div>

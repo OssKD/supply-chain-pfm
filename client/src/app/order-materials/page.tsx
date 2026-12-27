@@ -20,6 +20,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { ProductQrDialog } from '@/components/supply/product-qr'
+import { parsePositiveInt } from '@/lib/utils'
 import { type ProductRow, getStageBadgeClass, normalizeProduct } from '@/lib/supplyChain'
 
 type ChainContract = Awaited<ReturnType<typeof getContract>>['contract']
@@ -32,6 +34,7 @@ export default function OrderMaterials() {
   const [products, setProducts] = useState<{ [key: number]: ProductRow }>({})
   const [productName, setProductName] = useState('')
   const [productDescription, setProductDescription] = useState('')
+  const [productQuantity, setProductQuantity] = useState('')
   const [productStages, setProductStages] = useState<{ [key: number]: string }>({})
   const [isProducer, setIsProducer] = useState(false)
   const [roleCounts, setRoleCounts] = useState({
@@ -104,6 +107,11 @@ export default function OrderMaterials() {
 
   const handleCreateProduct = async (event: React.FormEvent) => {
     event.preventDefault()
+    const quantity = parsePositiveInt(productQuantity)
+    if (quantity === null) {
+      showNotification('The quantity must be a whole number greater than zero.', 'error')
+      return
+    }
     setIsSubmitting(true)
     try {
       if (!supplyChain) {
@@ -112,11 +120,12 @@ export default function OrderMaterials() {
       }
       const account = await getActiveAccount()
       setCurrentAccount(account)
-      const receipt = await supplyChain.methods.addProduct(productName, productDescription).send({ from: account })
+      const receipt = await supplyChain.methods.addProduct(productName, productDescription, quantity).send({ from: account })
       if (receipt) {
         void loadBlockchainData()
         setProductName('')
         setProductDescription('')
+        setProductQuantity('')
         showNotification('Product added on chain.', 'success')
       }
     } catch (err: unknown) {
@@ -348,6 +357,17 @@ export default function OrderMaterials() {
                 disabled={isSubmitting}
                 rows={4}
               />
+              <Input
+                type="number"
+                min={1}
+                step={1}
+                onChange={(event) => setProductQuantity(event.target.value)}
+                placeholder="Quantity to manufacture (units), e.g. 100"
+                aria-label="Quantity to manufacture"
+                value={productQuantity}
+                required
+                disabled={isSubmitting}
+              />
               <Button type="submit" className="w-full" disabled={!isProducer || !rolesReady || isSubmitting}>
                 {isSubmitting ? 'Submitting…' : 'Add product'}
               </Button>
@@ -370,7 +390,9 @@ export default function OrderMaterials() {
                     <TableHead>ID</TableHead>
                     <TableHead>Name</TableHead>
                     <TableHead>Description</TableHead>
+                    <TableHead className="text-right">Quantity</TableHead>
                     <TableHead>Current stage</TableHead>
+                    <TableHead>QR code</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -382,8 +404,12 @@ export default function OrderMaterials() {
                         <TableCell className="font-medium">{products[chainProductId].id}</TableCell>
                         <TableCell>{products[chainProductId].name}</TableCell>
                         <TableCell>{products[chainProductId].description}</TableCell>
+                        <TableCell className="text-right tabular-nums">{products[chainProductId].quantity}</TableCell>
                         <TableCell>
                           <Badge className={getStageBadgeClass(stage)}>{stage}</Badge>
+                        </TableCell>
+                        <TableCell>
+                          <ProductQrDialog productId={chainProductId} productName={products[chainProductId].name} />
                         </TableCell>
                       </TableRow>
                     )

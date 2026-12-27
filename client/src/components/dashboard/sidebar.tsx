@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, PackageCheck, ShieldCheck, Truck, UserCog } from "lucide-react";
+import { Boxes, ChartColumn, History, Home, PackageCheck, ShieldCheck, Truck, UserCog } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const navItems = [
@@ -11,6 +11,9 @@ const navItems = [
   { href: "/order-materials", label: "Order Materials", icon: PackageCheck },
   { href: "/track-materials", label: "Track Materials", icon: ShieldCheck },
   { href: "/supply-materials", label: "Supply Materials", icon: Truck },
+  { href: "/stock", label: "Stock", icon: Boxes },
+  { href: "/history", label: "History", icon: History },
+  { href: "/dashboard", label: "Dashboard", icon: ChartColumn },
 ];
 
 export function DashboardSidebar() {

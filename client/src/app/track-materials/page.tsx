@@ -3,7 +3,6 @@
 import { useState, useEffect, type ReactElement } from 'react'
 import { useRouter } from 'next/navigation'
 import { loadWeb3, getActiveAccount, getContract } from '@/lib/web3'
-import { QRCodeCanvas } from 'qrcode.react'
 import { parseTransactionError } from '@/lib/errorUtils'
 import { showNotification } from '@/components/Notification'
 import { DashboardPageShell } from '@/components/dashboard/page-shell'
@@ -19,6 +18,9 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { ProductQr, ProductQrDialog } from '@/components/supply/product-qr'
+import { HistoryTimeline } from '@/components/supply/history-timeline'
+import { loadChainData, type ChainData } from '@/lib/chainData'
 import { type ProductRow, getStageBadgeClass, normalizeProduct } from '@/lib/supplyChain'
 
 interface Role {
@@ -42,6 +44,7 @@ type TrackMaterialsPanelProps = {
   products: Record<number, ProductRow>
   productStages: Record<number, string>
   showQr: boolean
+  chainData: ChainData | null
   stages: TraceStageRow[]
   onTrackAnother: () => void
   onHome: () => void
@@ -52,18 +55,12 @@ function TrackMaterialsPanel({
   products,
   productStages,
   showQr,
+  chainData,
   stages,
   onTrackAnother,
   onHome,
 }: TrackMaterialsPanelProps) {
   const chainProductId = parseInt(productIdInput, 10)
-  const qrPayload = {
-    id: products[chainProductId]?.id,
-    name: products[chainProductId]?.name,
-    description: products[chainProductId]?.description,
-    currentStage: productStages[chainProductId],
-  }
-
   return (
     <div className="mx-auto max-w-6xl">
       <div className="mb-8 rounded-2xl border border-purple-500/25 bg-linear-to-br from-purple-500/10 via-transparent to-pink-500/10 p-8 dark:border-purple-400/20 dark:from-purple-500/15 dark:to-pink-500/10">
@@ -81,7 +78,7 @@ function TrackMaterialsPanel({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
           <div className="rounded-lg border border-border bg-card/80 p-4 dark:bg-card/60">
             <div className="mb-1 text-sm text-muted-foreground">Name</div>
             <div className="text-lg font-semibold text-foreground">{products[chainProductId]?.name}</div>
@@ -93,6 +90,12 @@ function TrackMaterialsPanel({
           <div className="rounded-lg border border-border bg-card/80 p-4 dark:bg-card/60">
             <div className="mb-1 text-sm text-muted-foreground">Current stage</div>
             <div className="text-lg font-semibold text-foreground">{productStages[chainProductId]}</div>
+          </div>
+          <div className="rounded-lg border border-border bg-card/80 p-4 dark:bg-card/60">
+            <div className="mb-1 text-sm text-muted-foreground">Units sold</div>
+            <div className="text-lg font-semibold text-foreground">
+              {products[chainProductId]?.soldQuantity} / {products[chainProductId]?.quantity}
+            </div>
           </div>
         </div>
       </div>
@@ -163,6 +166,16 @@ function TrackMaterialsPanel({
         </div>
       </div>
 
+      {chainData && (
+        <div className="mb-6 rounded-2xl border border-border bg-card p-8 shadow-sm">
+          <h4 className="mb-6 text-2xl font-bold text-foreground">Dated history</h4>
+          <HistoryTimeline
+            movements={chainData.movements.filter((m) => m.productId === chainProductId)}
+            actors={chainData.actors}
+          />
+        </div>
+      )}
+
       {showQr && (
         <div className="mb-6 rounded-2xl border border-border bg-card p-8 shadow-sm">
           <h4 className="mb-4 flex items-center text-2xl font-bold text-foreground">
@@ -173,12 +186,7 @@ function TrackMaterialsPanel({
           </h4>
           <div className="flex justify-center">
             <div className="rounded-xl border border-purple-500/25 bg-muted/30 p-6 dark:border-purple-400/20">
-              <div className="rounded-lg bg-white p-4 shadow-inner dark:bg-white">
-                <QRCodeCanvas value={JSON.stringify(qrPayload)} size={250} level="H" includeMargin={true} />
-              </div>
-              <p className="mt-4 text-center text-sm font-semibold text-muted-foreground">
-                Scan to view product details
-              </p>
+              <ProductQr productId={chainProductId} productName={products[chainProductId]?.name ?? ''} />
             </div>
           </div>
         </div>
@@ -219,6 +227,7 @@ export default function TrackMaterials() {
   const [man, setMAN] = useState<{ [key: number]: Role }>({})
   const [dis, setDIS] = useState<{ [key: number]: Role }>({})
   const [ret, setRET] = useState<{ [key: number]: Role }>({})
+  const [chainData, setChainData] = useState<ChainData | null>(null)
   const [trackTillSold, setTrackTillSold] = useState(false)
   const [trackTillForSale, setTrackTillForSale] = useState(false)
   const [trackTillTransit, setTrackTillTransit] = useState(false)
@@ -273,6 +282,7 @@ export default function TrackMaterials() {
         retData[i + 1] = await contract.methods.SELLERS(i + 1).call()
       }
       setRET(retData)
+      setChainData(await loadChainData(contract))
 
       setLoader(false)
     } catch (err: unknown) {
@@ -400,6 +410,7 @@ export default function TrackMaterials() {
           products={products}
           productStages={productStages}
           showQr={true}
+          chainData={chainData}
           onTrackAnother={resetTracking}
           onHome={() => router.push('/')}
           stages={[
@@ -449,6 +460,7 @@ export default function TrackMaterials() {
           products={products}
           productStages={productStages}
           showQr={true}
+          chainData={chainData}
           onTrackAnother={resetTracking}
           onHome={() => router.push('/')}
           stages={[
@@ -502,6 +514,7 @@ export default function TrackMaterials() {
           products={products}
           productStages={productStages}
           showQr={true}
+          chainData={chainData}
           onTrackAnother={resetTracking}
           onHome={() => router.push('/')}
           stages={[
@@ -533,6 +546,7 @@ export default function TrackMaterials() {
           products={products}
           productStages={productStages}
           showQr={true}
+          chainData={chainData}
           onTrackAnother={resetTracking}
           onHome={() => router.push('/')}
           stages={[
@@ -556,6 +570,7 @@ export default function TrackMaterials() {
           products={products}
           productStages={productStages}
           showQr={true}
+          chainData={chainData}
           onTrackAnother={resetTracking}
           onHome={() => router.push('/')}
           stages={[
@@ -706,6 +721,9 @@ export default function TrackMaterials() {
                             </svg>
                             View Details
                           </Button>
+                          <span className="ml-2 inline-block" onClick={(e) => e.stopPropagation()}>
+                            <ProductQrDialog productId={chainProductId} productName={products[chainProductId].name} />
+                          </span>
                         </TableCell>
                       </TableRow>
                     )

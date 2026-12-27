@@ -29,6 +29,15 @@ contract SupplyChain {
         Sold
     }
 
+    enum ACTION {
+        Created,
+        Supplied,
+        Manufactured,
+        Distributed,
+        Listed,
+        Sold
+    }
+
     uint256 public productCtr = 0;
     uint256 public supplierCtr = 0;
     uint256 public producerCtr = 0;
@@ -44,6 +53,23 @@ contract SupplyChain {
         uint256 distributorId;
         uint256 sellerId;
         STAGE stage;
+        uint256 quantity; // units ordered / manufactured
+        uint256 soldQuantity; // units sold to final customers
+    }
+
+    /// One line of the product history: who did what, when, and how many units moved.
+    /// fromRole / toRole are NONE when units enter (manufacturing) or leave (sale) the chain.
+    struct Movement {
+        ACTION action;
+        address actor;
+        ROLE actorRole;
+        uint256 actorId;
+        ROLE fromRole;
+        uint256 fromId;
+        ROLE toRole;
+        uint256 toId;
+        uint256 quantity;
+        uint256 timestamp;
     }
 
     struct Actor {
@@ -60,9 +86,20 @@ contract SupplyChain {
     mapping(uint256 => Actor) public DISTRIBUTORS;
     mapping(uint256 => Actor) public SELLERS;
 
+    /// productId => role => actorId => units currently held by this actor
+    mapping(uint256 => mapping(ROLE => mapping(uint256 => uint256))) public stockOf;
+    mapping(uint256 => Movement[]) private history;
+
     event ActorAdded(uint256 indexed actorId, ROLE indexed role, address indexed actor, string name, string place);
     event ProductAdded(uint256 indexed productId, string name);
     event ProductStageUpdated(uint256 indexed productId, STAGE indexed stage);
+    event StockMoved(
+        uint256 indexed productId,
+        ACTION indexed action,
+        address indexed actor,
+        uint256 quantity,
+        uint256 timestamp
+    );
 
     function addActor(
         address _address,
@@ -108,10 +145,11 @@ contract SupplyChain {
         addActor(_address, _name, _place, ROLE.SELLER);
     }
 
-    function addProduct(string memory _name, string memory _description) public {
+    function addProduct(string memory _name, string memory _description, uint256 _quantity) public {
         require(supplierCtr > 0 && producerCtr > 0 && distributorCtr > 0 && sellerCtr > 0, "All roles required");
         uint256 _producerId = findProducer(msg.sender);
         require(_producerId > 0, "Not producer");
+        require(_quantity > 0, "Invalid quantity");
         productCtr++;
         ProductStock[productCtr] = Product(
             productCtr,
@@ -121,8 +159,12 @@ contract SupplyChain {
             0,
             0,
             0,
-            STAGE.Created
+            STAGE.Created,
+            _quantity,
+            0
         );
+        // No units exist yet: they enter the producer's stock in processProduct
+        record(productCtr, ACTION.Created, ROLE.PRODUCER, _producerId, ROLE.NONE, 0, ROLE.NONE, 0, 0);
         emit ProductAdded(productCtr, _name);
     }
 
@@ -133,46 +175,120 @@ contract SupplyChain {
         require(ProductStock[_productId].stage == STAGE.Created, "Wrong stage");
         ProductStock[_productId].supplierId = _id;
         ProductStock[_productId].stage = STAGE.Processing;
+        // Raw materials only, so no finished units are counted here
+        record(_productId, ACTION.Supplied, ROLE.SUPPLIER, _id, ROLE.NONE, 0, ROLE.NONE, 0, 0);
         emit ProductStageUpdated(_productId, STAGE.Processing);
     }
 
+    /// The producer manufactures the whole ordered quantity, which enters its stock.
     function processProduct(uint256 _productId) public {
         require(_productId > 0 && _productId <= productCtr, "Invalid product id");
         uint256 _id = findProducer(msg.sender);
         require(_id > 0, "Not producer");
-        require(ProductStock[_productId].stage == STAGE.Processing, "Wrong stage");
-        ProductStock[_productId].producerId = _id;
-        ProductStock[_productId].stage = STAGE.InTransit;
+        Product storage p = ProductStock[_productId];
+        require(p.stage == STAGE.Processing, "Wrong stage");
+        p.producerId = _id;
+        p.stage = STAGE.InTransit;
+        stockOf[_productId][ROLE.PRODUCER][_id] += p.quantity;
+        record(_productId, ACTION.Manufactured, ROLE.PRODUCER, _id, ROLE.NONE, 0, ROLE.PRODUCER, _id, p.quantity);
         emit ProductStageUpdated(_productId, STAGE.InTransit);
     }
 
-    function distributeProduct(uint256 _productId) public {
+    /// The distributor takes `_quantity` units from the producer. Can be repeated while stock remains.
+    function distributeProduct(uint256 _productId, uint256 _quantity) public {
         require(_productId > 0 && _productId <= productCtr, "Invalid product id");
         uint256 _id = findDistributor(msg.sender);
         require(_id > 0, "Not distributor");
-        require(ProductStock[_productId].stage == STAGE.InTransit, "Wrong stage");
-        ProductStock[_productId].distributorId = _id;
-        ProductStock[_productId].stage = STAGE.ForSale;
+        Product storage p = ProductStock[_productId];
+        require(p.stage == STAGE.InTransit || p.stage == STAGE.ForSale, "Wrong stage");
+        moveStock(_productId, ROLE.PRODUCER, p.producerId, ROLE.DISTRIBUTOR, _id, _quantity);
+        p.distributorId = _id;
+        p.stage = STAGE.ForSale;
+        record(
+            _productId, ACTION.Distributed, ROLE.DISTRIBUTOR, _id,
+            ROLE.PRODUCER, p.producerId, ROLE.DISTRIBUTOR, _id, _quantity
+        );
         emit ProductStageUpdated(_productId, STAGE.ForSale);
     }
 
-    function listForSale(uint256 _productId) public {
+    /// The seller takes `_quantity` units from the chosen distributor. Can be repeated while stock remains.
+    function listForSale(uint256 _productId, uint256 _distributorId, uint256 _quantity) public {
         require(_productId > 0 && _productId <= productCtr, "Invalid product id");
         uint256 _id = findSeller(msg.sender);
         require(_id > 0, "Not seller");
-        require(ProductStock[_productId].stage == STAGE.ForSale, "Wrong stage");
-        ProductStock[_productId].sellerId = _id;
+        Product storage p = ProductStock[_productId];
+        require(p.stage == STAGE.ForSale, "Wrong stage");
+        moveStock(_productId, ROLE.DISTRIBUTOR, _distributorId, ROLE.SELLER, _id, _quantity);
+        p.sellerId = _id;
+        record(
+            _productId, ACTION.Listed, ROLE.SELLER, _id,
+            ROLE.DISTRIBUTOR, _distributorId, ROLE.SELLER, _id, _quantity
+        );
         emit ProductStageUpdated(_productId, STAGE.ForSale);
     }
 
-    function markProductSold(uint256 _productId) public {
+    /// The seller sells `_quantity` units from its own stock.
+    /// The product reaches the Sold stage once every unit has been sold.
+    function markProductSold(uint256 _productId, uint256 _quantity) public {
         require(_productId > 0 && _productId <= productCtr, "Invalid product id");
         uint256 _id = findSeller(msg.sender);
         require(_id > 0, "Not seller");
-        require(_id == ProductStock[_productId].sellerId, "Wrong seller");
-        require(ProductStock[_productId].stage == STAGE.ForSale, "Wrong stage");
-        ProductStock[_productId].stage = STAGE.Sold;
-        emit ProductStageUpdated(_productId, STAGE.Sold);
+        Product storage p = ProductStock[_productId];
+        require(p.stage == STAGE.ForSale, "Wrong stage");
+        require(_quantity > 0, "Invalid quantity");
+        require(stockOf[_productId][ROLE.SELLER][_id] >= _quantity, "Insufficient stock");
+        stockOf[_productId][ROLE.SELLER][_id] -= _quantity;
+        p.soldQuantity += _quantity;
+        if (p.soldQuantity == p.quantity) {
+            p.stage = STAGE.Sold;
+        }
+        record(_productId, ACTION.Sold, ROLE.SELLER, _id, ROLE.SELLER, _id, ROLE.NONE, 0, _quantity);
+        emit ProductStageUpdated(_productId, p.stage);
+    }
+
+    /// Full dated history of a product, oldest first.
+    function getHistory(uint256 _productId) public view returns (Movement[] memory) {
+        require(_productId > 0 && _productId <= productCtr, "Invalid product id");
+        return history[_productId];
+    }
+
+    function moveStock(
+        uint256 _productId,
+        ROLE _fromRole,
+        uint256 _fromId,
+        ROLE _toRole,
+        uint256 _toId,
+        uint256 _quantity
+    ) private {
+        require(_quantity > 0, "Invalid quantity");
+        require(stockOf[_productId][_fromRole][_fromId] >= _quantity, "Insufficient stock");
+        stockOf[_productId][_fromRole][_fromId] -= _quantity;
+        stockOf[_productId][_toRole][_toId] += _quantity;
+    }
+
+    function record(
+        uint256 _productId,
+        ACTION _action,
+        ROLE _actorRole,
+        uint256 _actorId,
+        ROLE _fromRole,
+        uint256 _fromId,
+        ROLE _toRole,
+        uint256 _toId,
+        uint256 _quantity
+    ) private {
+        Movement storage m = history[_productId].push();
+        m.action = _action;
+        m.actor = msg.sender;
+        m.actorRole = _actorRole;
+        m.actorId = _actorId;
+        m.fromRole = _fromRole;
+        m.fromId = _fromId;
+        m.toRole = _toRole;
+        m.toId = _toId;
+        m.quantity = _quantity;
+        m.timestamp = block.timestamp;
+        emit StockMoved(_productId, _action, msg.sender, _quantity, block.timestamp);
     }
 
     function showStage(uint256 _productId) public view returns (string memory) {

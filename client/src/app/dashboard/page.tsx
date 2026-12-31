@@ -5,12 +5,12 @@ import Link from 'next/link'
 import { DashboardPageShell } from '@/components/dashboard/page-shell'
 import { DashboardSkeleton } from '@/components/dashboard/dashboard-skeleton'
 import { StatCard } from '@/components/dashboard/stat-card'
+import { LowStockCard } from '@/components/supply/low-stock-card'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useChainData } from '@/hooks/useChainData'
 import { stockUnits, type ChainData } from '@/lib/chainData'
-import { ROLE, STAGE_LABELS } from '@/lib/supplyChain'
+import { ACTION, ROLE, STAGE_LABELS } from '@/lib/supplyChain'
 
-const SOLD_ACTION = 5
 const DAYS_SHOWN = 7
 
 const LOCATIONS = [
@@ -66,7 +66,7 @@ function SalesChart({ data }: { data: ChainData }) {
   })
   const units = days.map((day) =>
     data.movements
-      .filter((m) => m.action === SOLD_ACTION && new Date(m.timestamp * 1000).toDateString() === day.toDateString())
+      .filter((m) => (m.action === ACTION.SOLD || m.action === ACTION.SHIPPED) && new Date(m.timestamp * 1000).toDateString() === day.toDateString())
       .reduce((sum, m) => sum + m.quantity, 0),
   )
   const max = Math.max(...units, 1)
@@ -118,11 +118,12 @@ function LocationChart({ data }: { data: ChainData }) {
             <div className="mb-1 flex flex-wrap justify-between gap-x-4 text-sm">
               <span className="font-medium">
                 #{p.id} {p.name}
+                {p.recall && <span className="text-destructive"> (recalled)</span>}
               </span>
               <span className="text-muted-foreground">
                 {manufactured
                   ? parts.map((part) => `${part.label} ${part.units}`).join(' · ')
-                  : `${p.quantity} units ordered, not manufactured yet`}
+                  : `${p.quantity} units ordered, not made yet`}
               </span>
             </div>
             <div className="flex h-4 gap-0.5">
@@ -159,31 +160,33 @@ export default function DashboardPage() {
   const sold = data?.products.reduce((sum, p) => sum + p.soldQuantity, 0) ?? 0
 
   return (
-    <DashboardPageShell heading="Dashboard" subheading="Live figures from the contract">
+    <DashboardPageShell heading="Dashboard" subheading="The numbers of the whole supply chain, read from the blockchain.">
       {loading ? (
         <DashboardSkeleton />
       ) : !data || data.products.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No products yet. Create one from Order Materials.</p>
+        <p className="text-muted-foreground">No products yet. Create one from Order Materials.</p>
       ) : (
-        <div className="mx-auto max-w-6xl space-y-6">
+        <div className="space-y-6">
           <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <StatCard title="Products" value={String(data.products.length)} hint="Registered on chain" />
-            <StatCard title="Units manufactured" value={String(inStock + sold)} hint="In stock + sold" />
-            <StatCard title="Units in stock" value={String(inStock)} hint="Producers, distributors, sellers" />
-            <StatCard title="Units sold" value={String(sold)} hint="To final customers" />
+            <StatCard title="Products" value={String(data.products.length)} hint="Saved on the blockchain" />
+            <StatCard title="Units made" value={String(inStock + sold)} hint="In stock and sold" />
+            <StatCard title="Units in stock" value={String(inStock)} hint="Not sold yet" />
+            <StatCard title="Units sold" value={String(sold)} hint="To customers" />
           </section>
 
+          <LowStockCard data={data} />
+
           <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <Card className="shadow-sm">
+            <Card>
               <CardHeader>
                 <CardTitle>Products by stage</CardTitle>
-                <CardDescription>Number of products at each step of the chain</CardDescription>
+                <CardDescription>Number of products at each stage</CardDescription>
               </CardHeader>
               <CardContent>
                 <StageChart data={data} />
               </CardContent>
             </Card>
-            <Card className="shadow-sm">
+            <Card>
               <CardHeader>
                 <CardTitle>Units sold per day</CardTitle>
                 <CardDescription>Last {DAYS_SHOWN} days</CardDescription>
@@ -194,11 +197,11 @@ export default function DashboardPage() {
             </Card>
           </section>
 
-          <Card className="shadow-sm">
+          <Card>
             <CardHeader>
               <CardTitle>Where the units are</CardTitle>
               <CardDescription>
-                Split of each product between actors.{' '}
+                Who holds the units of each product.{' '}
                 <Link href="/stock" className="underline">
                   See the stock table
                 </Link>

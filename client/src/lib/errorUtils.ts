@@ -190,6 +190,33 @@ export const parseTransactionError = (err: unknown): ParsedError => {
   const rawMessage = extractErrorMessage(err)
   const lowerMessage = rawMessage.toLowerCase()
 
+  const contractRules: [string, ParsedError][] = [
+    // Before the network rules: MetaMask writes its own name in this message
+    ['user denied', { message: 'You cancelled the request in your wallet.', type: 'unknown' }],
+    ['user rejected', { message: 'You cancelled the request in your wallet.', type: 'unknown' }],
+    ['no price', { message: 'The seller has not set a price for this product yet.', type: 'validation' }],
+    ['wrong amount', { message: 'The price has changed. Refresh the page, then try again.', type: 'validation' }],
+    ['payment failed', { message: 'The receiving wallet refused the payment, so nothing has changed.', type: 'validation' }],
+    ['too early to claim', { message: 'You can claim the payment 14 days after shipping if the customer never confirms.', type: 'validation' }],
+    ['commission too high', { message: 'The commission cannot be higher than 20 %.', type: 'validation' }],
+    ['not broker', { message: 'Only a registered broker can prepare an order for a customer.', type: 'permission' }],
+    ['invalid customer', { message: 'A broker cannot prepare an order for their own account. Enter the address of the customer.', type: 'validation' }],
+    ['not a sensor', { message: 'This account is not a registered sensor. The contract owner can add it.', type: 'permission' }],
+    ['not the creator', { message: 'Only the producer that created this product can choose its temperatures.', type: 'permission' }],
+    ['invalid range', { message: 'The lowest temperature must be below the highest one.', type: 'validation' }],
+    ['account suspended', { message: 'The contract owner has suspended this account. It cannot act for now.', type: 'permission' }],
+    ['source suspended', { message: 'The company that holds these units is suspended, so they cannot move for now.', type: 'validation' }],
+    ['product recalled', { message: 'This product has been recalled. Every step is blocked.', type: 'validation' }],
+    ['not the maker', { message: 'Only the producer that made this product can recall it.', type: 'permission' }],
+    ['not manufactured', { message: 'This product has not been made yet, so there is nothing to recall.', type: 'validation' }],
+    ['reason required', { message: 'Write the reason for the recall.', type: 'validation' }],
+    ['not your order', { message: 'This order belongs to another account.', type: 'permission' }],
+    ['wrong order status', { message: 'This order has already moved on. Refresh the page to see its status.', type: 'validation' }],
+    ['own shop', { message: 'A seller cannot order from their own shop. Switch to a customer account.', type: 'validation' }],
+  ]
+  const rule = contractRules.find(([reason]) => lowerMessage.includes(reason))
+  if (rule) return rule[1]
+
   // Wrong actor / not registered for this role (current contract wording + legacy aliases)
   if (
     lowerMessage.includes('not supplier') ||

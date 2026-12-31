@@ -60,48 +60,118 @@ export declare namespace SupplyChain {
     quantity: bigint;
     timestamp: bigint;
   };
+
+  export type ReadingStruct = {
+    temperature: BigNumberish;
+    alert: boolean;
+    sensor: AddressLike;
+    timestamp: BigNumberish;
+  };
+
+  export type ReadingStructOutput = [
+    temperature: bigint,
+    alert: boolean,
+    sensor: string,
+    timestamp: bigint
+  ] & {
+    temperature: bigint;
+    alert: boolean;
+    sensor: string;
+    timestamp: bigint;
+  };
 }
 
 export interface SupplyChainInterface extends Interface {
   getFunction(
     nameOrSignature:
+      | "BROKERS"
+      | "CLAIM_DELAY"
       | "DISTRIBUTORS"
+      | "MAX_COMMISSION_PERCENT"
+      | "ORDERS"
       | "PRODUCERS"
       | "ProductStock"
+      | "RECALLS"
       | "SELLERS"
       | "SUPPLIERS"
       | "addActor"
+      | "addBroker"
       | "addDistributor"
       | "addProducer"
       | "addProduct"
       | "addSeller"
       | "addSupplier"
+      | "brokerCtr"
+      | "cancelOrder"
+      | "claimPayment"
+      | "commissionPercent"
+      | "confirmDelivery"
       | "distributeProduct"
       | "distributorCtr"
       | "getHistory"
+      | "getReadings"
       | "listForSale"
       | "markProductSold"
+      | "orderCtr"
       | "owner"
+      | "payOrder"
+      | "placeOrder"
+      | "priceOf"
       | "processProduct"
       | "producerCtr"
       | "productCtr"
+      | "proposeOrder"
+      | "recallProduct"
+      | "recordTemperature"
       | "sellerCtr"
+      | "sensors"
+      | "setPrice"
+      | "setSensor"
+      | "setSuspended"
+      | "setTemperatureRange"
+      | "shipOrder"
       | "showStage"
       | "stockOf"
       | "supplierCtr"
       | "supplyProduct"
+      | "suspended"
+      | "temperatureRange"
   ): FunctionFragment;
 
   getEvent(
     nameOrSignatureOrTopic:
       | "ActorAdded"
+      | "ActorSuspended"
+      | "OrderUpdated"
+      | "PaymentRefunded"
+      | "PaymentReleased"
+      | "PriceSet"
       | "ProductAdded"
+      | "ProductRecalled"
       | "ProductStageUpdated"
+      | "SensorSet"
       | "StockMoved"
+      | "TemperatureRecorded"
   ): EventFragment;
 
   encodeFunctionData(
+    functionFragment: "BROKERS",
+    values: [BigNumberish]
+  ): string;
+  encodeFunctionData(
+    functionFragment: "CLAIM_DELAY",
+    values?: undefined
+  ): string;
+  encodeFunctionData(
     functionFragment: "DISTRIBUTORS",
+    values: [BigNumberish]
+  ): string;
+  encodeFunctionData(
+    functionFragment: "MAX_COMMISSION_PERCENT",
+    values?: undefined
+  ): string;
+  encodeFunctionData(
+    functionFragment: "ORDERS",
     values: [BigNumberish]
   ): string;
   encodeFunctionData(
@@ -110,6 +180,10 @@ export interface SupplyChainInterface extends Interface {
   ): string;
   encodeFunctionData(
     functionFragment: "ProductStock",
+    values: [BigNumberish]
+  ): string;
+  encodeFunctionData(
+    functionFragment: "RECALLS",
     values: [BigNumberish]
   ): string;
   encodeFunctionData(
@@ -122,6 +196,10 @@ export interface SupplyChainInterface extends Interface {
   ): string;
   encodeFunctionData(
     functionFragment: "addActor",
+    values: [AddressLike, string, string, BigNumberish]
+  ): string;
+  encodeFunctionData(
+    functionFragment: "addBroker",
     values: [AddressLike, string, string, BigNumberish]
   ): string;
   encodeFunctionData(
@@ -144,6 +222,23 @@ export interface SupplyChainInterface extends Interface {
     functionFragment: "addSupplier",
     values: [AddressLike, string, string]
   ): string;
+  encodeFunctionData(functionFragment: "brokerCtr", values?: undefined): string;
+  encodeFunctionData(
+    functionFragment: "cancelOrder",
+    values: [BigNumberish]
+  ): string;
+  encodeFunctionData(
+    functionFragment: "claimPayment",
+    values: [BigNumberish]
+  ): string;
+  encodeFunctionData(
+    functionFragment: "commissionPercent",
+    values: [BigNumberish]
+  ): string;
+  encodeFunctionData(
+    functionFragment: "confirmDelivery",
+    values: [BigNumberish]
+  ): string;
   encodeFunctionData(
     functionFragment: "distributeProduct",
     values: [BigNumberish, BigNumberish]
@@ -157,6 +252,10 @@ export interface SupplyChainInterface extends Interface {
     values: [BigNumberish]
   ): string;
   encodeFunctionData(
+    functionFragment: "getReadings",
+    values: [BigNumberish]
+  ): string;
+  encodeFunctionData(
     functionFragment: "listForSale",
     values: [BigNumberish, BigNumberish, BigNumberish]
   ): string;
@@ -164,7 +263,20 @@ export interface SupplyChainInterface extends Interface {
     functionFragment: "markProductSold",
     values: [BigNumberish, BigNumberish]
   ): string;
+  encodeFunctionData(functionFragment: "orderCtr", values?: undefined): string;
   encodeFunctionData(functionFragment: "owner", values?: undefined): string;
+  encodeFunctionData(
+    functionFragment: "payOrder",
+    values: [BigNumberish]
+  ): string;
+  encodeFunctionData(
+    functionFragment: "placeOrder",
+    values: [BigNumberish, BigNumberish, BigNumberish]
+  ): string;
+  encodeFunctionData(
+    functionFragment: "priceOf",
+    values: [BigNumberish, BigNumberish]
+  ): string;
   encodeFunctionData(
     functionFragment: "processProduct",
     values: [BigNumberish]
@@ -177,7 +289,43 @@ export interface SupplyChainInterface extends Interface {
     functionFragment: "productCtr",
     values?: undefined
   ): string;
+  encodeFunctionData(
+    functionFragment: "proposeOrder",
+    values: [BigNumberish, BigNumberish, BigNumberish, AddressLike]
+  ): string;
+  encodeFunctionData(
+    functionFragment: "recallProduct",
+    values: [BigNumberish, string]
+  ): string;
+  encodeFunctionData(
+    functionFragment: "recordTemperature",
+    values: [BigNumberish, BigNumberish]
+  ): string;
   encodeFunctionData(functionFragment: "sellerCtr", values?: undefined): string;
+  encodeFunctionData(
+    functionFragment: "sensors",
+    values: [AddressLike]
+  ): string;
+  encodeFunctionData(
+    functionFragment: "setPrice",
+    values: [BigNumberish, BigNumberish]
+  ): string;
+  encodeFunctionData(
+    functionFragment: "setSensor",
+    values: [AddressLike, boolean]
+  ): string;
+  encodeFunctionData(
+    functionFragment: "setSuspended",
+    values: [AddressLike, boolean]
+  ): string;
+  encodeFunctionData(
+    functionFragment: "setTemperatureRange",
+    values: [BigNumberish, BigNumberish, BigNumberish]
+  ): string;
+  encodeFunctionData(
+    functionFragment: "shipOrder",
+    values: [BigNumberish]
+  ): string;
   encodeFunctionData(
     functionFragment: "showStage",
     values: [BigNumberish]
@@ -194,19 +342,39 @@ export interface SupplyChainInterface extends Interface {
     functionFragment: "supplyProduct",
     values: [BigNumberish]
   ): string;
+  encodeFunctionData(
+    functionFragment: "suspended",
+    values: [AddressLike]
+  ): string;
+  encodeFunctionData(
+    functionFragment: "temperatureRange",
+    values: [BigNumberish]
+  ): string;
 
+  decodeFunctionResult(functionFragment: "BROKERS", data: BytesLike): Result;
+  decodeFunctionResult(
+    functionFragment: "CLAIM_DELAY",
+    data: BytesLike
+  ): Result;
   decodeFunctionResult(
     functionFragment: "DISTRIBUTORS",
     data: BytesLike
   ): Result;
+  decodeFunctionResult(
+    functionFragment: "MAX_COMMISSION_PERCENT",
+    data: BytesLike
+  ): Result;
+  decodeFunctionResult(functionFragment: "ORDERS", data: BytesLike): Result;
   decodeFunctionResult(functionFragment: "PRODUCERS", data: BytesLike): Result;
   decodeFunctionResult(
     functionFragment: "ProductStock",
     data: BytesLike
   ): Result;
+  decodeFunctionResult(functionFragment: "RECALLS", data: BytesLike): Result;
   decodeFunctionResult(functionFragment: "SELLERS", data: BytesLike): Result;
   decodeFunctionResult(functionFragment: "SUPPLIERS", data: BytesLike): Result;
   decodeFunctionResult(functionFragment: "addActor", data: BytesLike): Result;
+  decodeFunctionResult(functionFragment: "addBroker", data: BytesLike): Result;
   decodeFunctionResult(
     functionFragment: "addDistributor",
     data: BytesLike
@@ -221,6 +389,23 @@ export interface SupplyChainInterface extends Interface {
     functionFragment: "addSupplier",
     data: BytesLike
   ): Result;
+  decodeFunctionResult(functionFragment: "brokerCtr", data: BytesLike): Result;
+  decodeFunctionResult(
+    functionFragment: "cancelOrder",
+    data: BytesLike
+  ): Result;
+  decodeFunctionResult(
+    functionFragment: "claimPayment",
+    data: BytesLike
+  ): Result;
+  decodeFunctionResult(
+    functionFragment: "commissionPercent",
+    data: BytesLike
+  ): Result;
+  decodeFunctionResult(
+    functionFragment: "confirmDelivery",
+    data: BytesLike
+  ): Result;
   decodeFunctionResult(
     functionFragment: "distributeProduct",
     data: BytesLike
@@ -231,6 +416,10 @@ export interface SupplyChainInterface extends Interface {
   ): Result;
   decodeFunctionResult(functionFragment: "getHistory", data: BytesLike): Result;
   decodeFunctionResult(
+    functionFragment: "getReadings",
+    data: BytesLike
+  ): Result;
+  decodeFunctionResult(
     functionFragment: "listForSale",
     data: BytesLike
   ): Result;
@@ -238,7 +427,11 @@ export interface SupplyChainInterface extends Interface {
     functionFragment: "markProductSold",
     data: BytesLike
   ): Result;
+  decodeFunctionResult(functionFragment: "orderCtr", data: BytesLike): Result;
   decodeFunctionResult(functionFragment: "owner", data: BytesLike): Result;
+  decodeFunctionResult(functionFragment: "payOrder", data: BytesLike): Result;
+  decodeFunctionResult(functionFragment: "placeOrder", data: BytesLike): Result;
+  decodeFunctionResult(functionFragment: "priceOf", data: BytesLike): Result;
   decodeFunctionResult(
     functionFragment: "processProduct",
     data: BytesLike
@@ -248,7 +441,31 @@ export interface SupplyChainInterface extends Interface {
     data: BytesLike
   ): Result;
   decodeFunctionResult(functionFragment: "productCtr", data: BytesLike): Result;
+  decodeFunctionResult(
+    functionFragment: "proposeOrder",
+    data: BytesLike
+  ): Result;
+  decodeFunctionResult(
+    functionFragment: "recallProduct",
+    data: BytesLike
+  ): Result;
+  decodeFunctionResult(
+    functionFragment: "recordTemperature",
+    data: BytesLike
+  ): Result;
   decodeFunctionResult(functionFragment: "sellerCtr", data: BytesLike): Result;
+  decodeFunctionResult(functionFragment: "sensors", data: BytesLike): Result;
+  decodeFunctionResult(functionFragment: "setPrice", data: BytesLike): Result;
+  decodeFunctionResult(functionFragment: "setSensor", data: BytesLike): Result;
+  decodeFunctionResult(
+    functionFragment: "setSuspended",
+    data: BytesLike
+  ): Result;
+  decodeFunctionResult(
+    functionFragment: "setTemperatureRange",
+    data: BytesLike
+  ): Result;
+  decodeFunctionResult(functionFragment: "shipOrder", data: BytesLike): Result;
   decodeFunctionResult(functionFragment: "showStage", data: BytesLike): Result;
   decodeFunctionResult(functionFragment: "stockOf", data: BytesLike): Result;
   decodeFunctionResult(
@@ -257,6 +474,11 @@ export interface SupplyChainInterface extends Interface {
   ): Result;
   decodeFunctionResult(
     functionFragment: "supplyProduct",
+    data: BytesLike
+  ): Result;
+  decodeFunctionResult(functionFragment: "suspended", data: BytesLike): Result;
+  decodeFunctionResult(
+    functionFragment: "temperatureRange",
     data: BytesLike
   ): Result;
 }
@@ -289,6 +511,99 @@ export namespace ActorAddedEvent {
   export type LogDescription = TypedLogDescription<Event>;
 }
 
+export namespace ActorSuspendedEvent {
+  export type InputTuple = [actor: AddressLike, suspended: boolean];
+  export type OutputTuple = [actor: string, suspended: boolean];
+  export interface OutputObject {
+    actor: string;
+    suspended: boolean;
+  }
+  export type Event = TypedContractEvent<InputTuple, OutputTuple, OutputObject>;
+  export type Filter = TypedDeferredTopicFilter<Event>;
+  export type Log = TypedEventLog<Event>;
+  export type LogDescription = TypedLogDescription<Event>;
+}
+
+export namespace OrderUpdatedEvent {
+  export type InputTuple = [
+    orderId: BigNumberish,
+    status: BigNumberish,
+    customer: AddressLike
+  ];
+  export type OutputTuple = [orderId: bigint, status: bigint, customer: string];
+  export interface OutputObject {
+    orderId: bigint;
+    status: bigint;
+    customer: string;
+  }
+  export type Event = TypedContractEvent<InputTuple, OutputTuple, OutputObject>;
+  export type Filter = TypedDeferredTopicFilter<Event>;
+  export type Log = TypedEventLog<Event>;
+  export type LogDescription = TypedLogDescription<Event>;
+}
+
+export namespace PaymentRefundedEvent {
+  export type InputTuple = [
+    orderId: BigNumberish,
+    customer: AddressLike,
+    amount: BigNumberish
+  ];
+  export type OutputTuple = [orderId: bigint, customer: string, amount: bigint];
+  export interface OutputObject {
+    orderId: bigint;
+    customer: string;
+    amount: bigint;
+  }
+  export type Event = TypedContractEvent<InputTuple, OutputTuple, OutputObject>;
+  export type Filter = TypedDeferredTopicFilter<Event>;
+  export type Log = TypedEventLog<Event>;
+  export type LogDescription = TypedLogDescription<Event>;
+}
+
+export namespace PaymentReleasedEvent {
+  export type InputTuple = [
+    orderId: BigNumberish,
+    sellerAmount: BigNumberish,
+    brokerAmount: BigNumberish
+  ];
+  export type OutputTuple = [
+    orderId: bigint,
+    sellerAmount: bigint,
+    brokerAmount: bigint
+  ];
+  export interface OutputObject {
+    orderId: bigint;
+    sellerAmount: bigint;
+    brokerAmount: bigint;
+  }
+  export type Event = TypedContractEvent<InputTuple, OutputTuple, OutputObject>;
+  export type Filter = TypedDeferredTopicFilter<Event>;
+  export type Log = TypedEventLog<Event>;
+  export type LogDescription = TypedLogDescription<Event>;
+}
+
+export namespace PriceSetEvent {
+  export type InputTuple = [
+    productId: BigNumberish,
+    sellerId: BigNumberish,
+    price: BigNumberish
+  ];
+  export type OutputTuple = [
+    productId: bigint,
+    sellerId: bigint,
+    price: bigint
+  ];
+  export interface OutputObject {
+    productId: bigint;
+    sellerId: bigint;
+    price: bigint;
+  }
+  export type Event = TypedContractEvent<InputTuple, OutputTuple, OutputObject>;
+  export type Filter = TypedDeferredTopicFilter<Event>;
+  export type Log = TypedEventLog<Event>;
+  export type LogDescription = TypedLogDescription<Event>;
+}
+
 export namespace ProductAddedEvent {
   export type InputTuple = [productId: BigNumberish, name: string];
   export type OutputTuple = [productId: bigint, name: string];
@@ -302,12 +617,47 @@ export namespace ProductAddedEvent {
   export type LogDescription = TypedLogDescription<Event>;
 }
 
+export namespace ProductRecalledEvent {
+  export type InputTuple = [
+    productId: BigNumberish,
+    producer: AddressLike,
+    reason: string
+  ];
+  export type OutputTuple = [
+    productId: bigint,
+    producer: string,
+    reason: string
+  ];
+  export interface OutputObject {
+    productId: bigint;
+    producer: string;
+    reason: string;
+  }
+  export type Event = TypedContractEvent<InputTuple, OutputTuple, OutputObject>;
+  export type Filter = TypedDeferredTopicFilter<Event>;
+  export type Log = TypedEventLog<Event>;
+  export type LogDescription = TypedLogDescription<Event>;
+}
+
 export namespace ProductStageUpdatedEvent {
   export type InputTuple = [productId: BigNumberish, stage: BigNumberish];
   export type OutputTuple = [productId: bigint, stage: bigint];
   export interface OutputObject {
     productId: bigint;
     stage: bigint;
+  }
+  export type Event = TypedContractEvent<InputTuple, OutputTuple, OutputObject>;
+  export type Filter = TypedDeferredTopicFilter<Event>;
+  export type Log = TypedEventLog<Event>;
+  export type LogDescription = TypedLogDescription<Event>;
+}
+
+export namespace SensorSetEvent {
+  export type InputTuple = [sensor: AddressLike, allowed: boolean];
+  export type OutputTuple = [sensor: string, allowed: boolean];
+  export interface OutputObject {
+    sensor: string;
+    allowed: boolean;
   }
   export type Event = TypedContractEvent<InputTuple, OutputTuple, OutputObject>;
   export type Filter = TypedDeferredTopicFilter<Event>;
@@ -336,6 +686,31 @@ export namespace StockMovedEvent {
     actor: string;
     quantity: bigint;
     timestamp: bigint;
+  }
+  export type Event = TypedContractEvent<InputTuple, OutputTuple, OutputObject>;
+  export type Filter = TypedDeferredTopicFilter<Event>;
+  export type Log = TypedEventLog<Event>;
+  export type LogDescription = TypedLogDescription<Event>;
+}
+
+export namespace TemperatureRecordedEvent {
+  export type InputTuple = [
+    productId: BigNumberish,
+    sensor: AddressLike,
+    temperature: BigNumberish,
+    alert: boolean
+  ];
+  export type OutputTuple = [
+    productId: bigint,
+    sensor: string,
+    temperature: bigint,
+    alert: boolean
+  ];
+  export interface OutputObject {
+    productId: bigint;
+    sensor: string;
+    temperature: bigint;
+    alert: boolean;
   }
   export type Event = TypedContractEvent<InputTuple, OutputTuple, OutputObject>;
   export type Filter = TypedDeferredTopicFilter<Event>;
@@ -386,6 +761,22 @@ export interface SupplyChain extends BaseContract {
     event?: TCEvent
   ): Promise<this>;
 
+  BROKERS: TypedContractMethod<
+    [arg0: BigNumberish],
+    [
+      [string, bigint, string, string, bigint] & {
+        addr: string;
+        id: bigint;
+        name: string;
+        place: string;
+        role: bigint;
+      }
+    ],
+    "view"
+  >;
+
+  CLAIM_DELAY: TypedContractMethod<[], [bigint], "view">;
+
   DISTRIBUTORS: TypedContractMethod<
     [arg0: BigNumberish],
     [
@@ -395,6 +786,42 @@ export interface SupplyChain extends BaseContract {
         name: string;
         place: string;
         role: bigint;
+      }
+    ],
+    "view"
+  >;
+
+  MAX_COMMISSION_PERCENT: TypedContractMethod<[], [bigint], "view">;
+
+  ORDERS: TypedContractMethod<
+    [arg0: BigNumberish],
+    [
+      [
+        bigint,
+        bigint,
+        bigint,
+        string,
+        bigint,
+        bigint,
+        bigint,
+        bigint,
+        bigint,
+        bigint,
+        bigint,
+        bigint
+      ] & {
+        id: bigint;
+        productId: bigint;
+        sellerId: bigint;
+        customer: string;
+        quantity: bigint;
+        status: bigint;
+        placedAt: bigint;
+        shippedAt: bigint;
+        deliveredAt: bigint;
+        total: bigint;
+        brokerId: bigint;
+        commission: bigint;
       }
     ],
     "view"
@@ -444,6 +871,12 @@ export interface SupplyChain extends BaseContract {
     "view"
   >;
 
+  RECALLS: TypedContractMethod<
+    [arg0: BigNumberish],
+    [[string, bigint] & { reason: string; timestamp: bigint }],
+    "view"
+  >;
+
   SELLERS: TypedContractMethod<
     [arg0: BigNumberish],
     [
@@ -478,6 +911,17 @@ export interface SupplyChain extends BaseContract {
     "nonpayable"
   >;
 
+  addBroker: TypedContractMethod<
+    [
+      _address: AddressLike,
+      _name: string,
+      _place: string,
+      _commissionPercent: BigNumberish
+    ],
+    [void],
+    "nonpayable"
+  >;
+
   addDistributor: TypedContractMethod<
     [_address: AddressLike, _name: string, _place: string],
     [void],
@@ -508,6 +952,32 @@ export interface SupplyChain extends BaseContract {
     "nonpayable"
   >;
 
+  brokerCtr: TypedContractMethod<[], [bigint], "view">;
+
+  cancelOrder: TypedContractMethod<
+    [_orderId: BigNumberish],
+    [void],
+    "nonpayable"
+  >;
+
+  claimPayment: TypedContractMethod<
+    [_orderId: BigNumberish],
+    [void],
+    "nonpayable"
+  >;
+
+  commissionPercent: TypedContractMethod<
+    [arg0: BigNumberish],
+    [bigint],
+    "view"
+  >;
+
+  confirmDelivery: TypedContractMethod<
+    [_orderId: BigNumberish],
+    [void],
+    "nonpayable"
+  >;
+
   distributeProduct: TypedContractMethod<
     [_productId: BigNumberish, _quantity: BigNumberish],
     [void],
@@ -519,6 +989,12 @@ export interface SupplyChain extends BaseContract {
   getHistory: TypedContractMethod<
     [_productId: BigNumberish],
     [SupplyChain.MovementStructOutput[]],
+    "view"
+  >;
+
+  getReadings: TypedContractMethod<
+    [_productId: BigNumberish],
+    [SupplyChain.ReadingStructOutput[]],
     "view"
   >;
 
@@ -538,7 +1014,27 @@ export interface SupplyChain extends BaseContract {
     "nonpayable"
   >;
 
+  orderCtr: TypedContractMethod<[], [bigint], "view">;
+
   owner: TypedContractMethod<[], [string], "view">;
+
+  payOrder: TypedContractMethod<[_orderId: BigNumberish], [void], "payable">;
+
+  placeOrder: TypedContractMethod<
+    [
+      _productId: BigNumberish,
+      _sellerId: BigNumberish,
+      _quantity: BigNumberish
+    ],
+    [void],
+    "payable"
+  >;
+
+  priceOf: TypedContractMethod<
+    [arg0: BigNumberish, arg1: BigNumberish],
+    [bigint],
+    "view"
+  >;
 
   processProduct: TypedContractMethod<
     [_productId: BigNumberish],
@@ -550,7 +1046,62 @@ export interface SupplyChain extends BaseContract {
 
   productCtr: TypedContractMethod<[], [bigint], "view">;
 
+  proposeOrder: TypedContractMethod<
+    [
+      _productId: BigNumberish,
+      _sellerId: BigNumberish,
+      _quantity: BigNumberish,
+      _customer: AddressLike
+    ],
+    [void],
+    "nonpayable"
+  >;
+
+  recallProduct: TypedContractMethod<
+    [_productId: BigNumberish, _reason: string],
+    [void],
+    "nonpayable"
+  >;
+
+  recordTemperature: TypedContractMethod<
+    [_productId: BigNumberish, _temperature: BigNumberish],
+    [void],
+    "nonpayable"
+  >;
+
   sellerCtr: TypedContractMethod<[], [bigint], "view">;
+
+  sensors: TypedContractMethod<[arg0: AddressLike], [boolean], "view">;
+
+  setPrice: TypedContractMethod<
+    [_productId: BigNumberish, _price: BigNumberish],
+    [void],
+    "nonpayable"
+  >;
+
+  setSensor: TypedContractMethod<
+    [_sensor: AddressLike, _allowed: boolean],
+    [void],
+    "nonpayable"
+  >;
+
+  setSuspended: TypedContractMethod<
+    [_address: AddressLike, _suspended: boolean],
+    [void],
+    "nonpayable"
+  >;
+
+  setTemperatureRange: TypedContractMethod<
+    [_productId: BigNumberish, _min: BigNumberish, _max: BigNumberish],
+    [void],
+    "nonpayable"
+  >;
+
+  shipOrder: TypedContractMethod<
+    [_orderId: BigNumberish],
+    [void],
+    "nonpayable"
+  >;
 
   showStage: TypedContractMethod<[_productId: BigNumberish], [string], "view">;
 
@@ -568,10 +1119,36 @@ export interface SupplyChain extends BaseContract {
     "nonpayable"
   >;
 
+  suspended: TypedContractMethod<[arg0: AddressLike], [boolean], "view">;
+
+  temperatureRange: TypedContractMethod<
+    [arg0: BigNumberish],
+    [[bigint, bigint, boolean] & { min: bigint; max: bigint; set: boolean }],
+    "view"
+  >;
+
   getFunction<T extends ContractMethod = ContractMethod>(
     key: string | FunctionFragment
   ): T;
 
+  getFunction(
+    nameOrSignature: "BROKERS"
+  ): TypedContractMethod<
+    [arg0: BigNumberish],
+    [
+      [string, bigint, string, string, bigint] & {
+        addr: string;
+        id: bigint;
+        name: string;
+        place: string;
+        role: bigint;
+      }
+    ],
+    "view"
+  >;
+  getFunction(
+    nameOrSignature: "CLAIM_DELAY"
+  ): TypedContractMethod<[], [bigint], "view">;
   getFunction(
     nameOrSignature: "DISTRIBUTORS"
   ): TypedContractMethod<
@@ -583,6 +1160,44 @@ export interface SupplyChain extends BaseContract {
         name: string;
         place: string;
         role: bigint;
+      }
+    ],
+    "view"
+  >;
+  getFunction(
+    nameOrSignature: "MAX_COMMISSION_PERCENT"
+  ): TypedContractMethod<[], [bigint], "view">;
+  getFunction(
+    nameOrSignature: "ORDERS"
+  ): TypedContractMethod<
+    [arg0: BigNumberish],
+    [
+      [
+        bigint,
+        bigint,
+        bigint,
+        string,
+        bigint,
+        bigint,
+        bigint,
+        bigint,
+        bigint,
+        bigint,
+        bigint,
+        bigint
+      ] & {
+        id: bigint;
+        productId: bigint;
+        sellerId: bigint;
+        customer: string;
+        quantity: bigint;
+        status: bigint;
+        placedAt: bigint;
+        shippedAt: bigint;
+        deliveredAt: bigint;
+        total: bigint;
+        brokerId: bigint;
+        commission: bigint;
       }
     ],
     "view"
@@ -634,6 +1249,13 @@ export interface SupplyChain extends BaseContract {
     "view"
   >;
   getFunction(
+    nameOrSignature: "RECALLS"
+  ): TypedContractMethod<
+    [arg0: BigNumberish],
+    [[string, bigint] & { reason: string; timestamp: bigint }],
+    "view"
+  >;
+  getFunction(
     nameOrSignature: "SELLERS"
   ): TypedContractMethod<
     [arg0: BigNumberish],
@@ -667,6 +1289,18 @@ export interface SupplyChain extends BaseContract {
     nameOrSignature: "addActor"
   ): TypedContractMethod<
     [_address: AddressLike, _name: string, _place: string, _role: BigNumberish],
+    [void],
+    "nonpayable"
+  >;
+  getFunction(
+    nameOrSignature: "addBroker"
+  ): TypedContractMethod<
+    [
+      _address: AddressLike,
+      _name: string,
+      _place: string,
+      _commissionPercent: BigNumberish
+    ],
     [void],
     "nonpayable"
   >;
@@ -706,6 +1340,21 @@ export interface SupplyChain extends BaseContract {
     "nonpayable"
   >;
   getFunction(
+    nameOrSignature: "brokerCtr"
+  ): TypedContractMethod<[], [bigint], "view">;
+  getFunction(
+    nameOrSignature: "cancelOrder"
+  ): TypedContractMethod<[_orderId: BigNumberish], [void], "nonpayable">;
+  getFunction(
+    nameOrSignature: "claimPayment"
+  ): TypedContractMethod<[_orderId: BigNumberish], [void], "nonpayable">;
+  getFunction(
+    nameOrSignature: "commissionPercent"
+  ): TypedContractMethod<[arg0: BigNumberish], [bigint], "view">;
+  getFunction(
+    nameOrSignature: "confirmDelivery"
+  ): TypedContractMethod<[_orderId: BigNumberish], [void], "nonpayable">;
+  getFunction(
     nameOrSignature: "distributeProduct"
   ): TypedContractMethod<
     [_productId: BigNumberish, _quantity: BigNumberish],
@@ -720,6 +1369,13 @@ export interface SupplyChain extends BaseContract {
   ): TypedContractMethod<
     [_productId: BigNumberish],
     [SupplyChain.MovementStructOutput[]],
+    "view"
+  >;
+  getFunction(
+    nameOrSignature: "getReadings"
+  ): TypedContractMethod<
+    [_productId: BigNumberish],
+    [SupplyChain.ReadingStructOutput[]],
     "view"
   >;
   getFunction(
@@ -741,8 +1397,32 @@ export interface SupplyChain extends BaseContract {
     "nonpayable"
   >;
   getFunction(
+    nameOrSignature: "orderCtr"
+  ): TypedContractMethod<[], [bigint], "view">;
+  getFunction(
     nameOrSignature: "owner"
   ): TypedContractMethod<[], [string], "view">;
+  getFunction(
+    nameOrSignature: "payOrder"
+  ): TypedContractMethod<[_orderId: BigNumberish], [void], "payable">;
+  getFunction(
+    nameOrSignature: "placeOrder"
+  ): TypedContractMethod<
+    [
+      _productId: BigNumberish,
+      _sellerId: BigNumberish,
+      _quantity: BigNumberish
+    ],
+    [void],
+    "payable"
+  >;
+  getFunction(
+    nameOrSignature: "priceOf"
+  ): TypedContractMethod<
+    [arg0: BigNumberish, arg1: BigNumberish],
+    [bigint],
+    "view"
+  >;
   getFunction(
     nameOrSignature: "processProduct"
   ): TypedContractMethod<[_productId: BigNumberish], [void], "nonpayable">;
@@ -753,8 +1433,68 @@ export interface SupplyChain extends BaseContract {
     nameOrSignature: "productCtr"
   ): TypedContractMethod<[], [bigint], "view">;
   getFunction(
+    nameOrSignature: "proposeOrder"
+  ): TypedContractMethod<
+    [
+      _productId: BigNumberish,
+      _sellerId: BigNumberish,
+      _quantity: BigNumberish,
+      _customer: AddressLike
+    ],
+    [void],
+    "nonpayable"
+  >;
+  getFunction(
+    nameOrSignature: "recallProduct"
+  ): TypedContractMethod<
+    [_productId: BigNumberish, _reason: string],
+    [void],
+    "nonpayable"
+  >;
+  getFunction(
+    nameOrSignature: "recordTemperature"
+  ): TypedContractMethod<
+    [_productId: BigNumberish, _temperature: BigNumberish],
+    [void],
+    "nonpayable"
+  >;
+  getFunction(
     nameOrSignature: "sellerCtr"
   ): TypedContractMethod<[], [bigint], "view">;
+  getFunction(
+    nameOrSignature: "sensors"
+  ): TypedContractMethod<[arg0: AddressLike], [boolean], "view">;
+  getFunction(
+    nameOrSignature: "setPrice"
+  ): TypedContractMethod<
+    [_productId: BigNumberish, _price: BigNumberish],
+    [void],
+    "nonpayable"
+  >;
+  getFunction(
+    nameOrSignature: "setSensor"
+  ): TypedContractMethod<
+    [_sensor: AddressLike, _allowed: boolean],
+    [void],
+    "nonpayable"
+  >;
+  getFunction(
+    nameOrSignature: "setSuspended"
+  ): TypedContractMethod<
+    [_address: AddressLike, _suspended: boolean],
+    [void],
+    "nonpayable"
+  >;
+  getFunction(
+    nameOrSignature: "setTemperatureRange"
+  ): TypedContractMethod<
+    [_productId: BigNumberish, _min: BigNumberish, _max: BigNumberish],
+    [void],
+    "nonpayable"
+  >;
+  getFunction(
+    nameOrSignature: "shipOrder"
+  ): TypedContractMethod<[_orderId: BigNumberish], [void], "nonpayable">;
   getFunction(
     nameOrSignature: "showStage"
   ): TypedContractMethod<[_productId: BigNumberish], [string], "view">;
@@ -771,6 +1511,16 @@ export interface SupplyChain extends BaseContract {
   getFunction(
     nameOrSignature: "supplyProduct"
   ): TypedContractMethod<[_productId: BigNumberish], [void], "nonpayable">;
+  getFunction(
+    nameOrSignature: "suspended"
+  ): TypedContractMethod<[arg0: AddressLike], [boolean], "view">;
+  getFunction(
+    nameOrSignature: "temperatureRange"
+  ): TypedContractMethod<
+    [arg0: BigNumberish],
+    [[bigint, bigint, boolean] & { min: bigint; max: bigint; set: boolean }],
+    "view"
+  >;
 
   getEvent(
     key: "ActorAdded"
@@ -780,11 +1530,53 @@ export interface SupplyChain extends BaseContract {
     ActorAddedEvent.OutputObject
   >;
   getEvent(
+    key: "ActorSuspended"
+  ): TypedContractEvent<
+    ActorSuspendedEvent.InputTuple,
+    ActorSuspendedEvent.OutputTuple,
+    ActorSuspendedEvent.OutputObject
+  >;
+  getEvent(
+    key: "OrderUpdated"
+  ): TypedContractEvent<
+    OrderUpdatedEvent.InputTuple,
+    OrderUpdatedEvent.OutputTuple,
+    OrderUpdatedEvent.OutputObject
+  >;
+  getEvent(
+    key: "PaymentRefunded"
+  ): TypedContractEvent<
+    PaymentRefundedEvent.InputTuple,
+    PaymentRefundedEvent.OutputTuple,
+    PaymentRefundedEvent.OutputObject
+  >;
+  getEvent(
+    key: "PaymentReleased"
+  ): TypedContractEvent<
+    PaymentReleasedEvent.InputTuple,
+    PaymentReleasedEvent.OutputTuple,
+    PaymentReleasedEvent.OutputObject
+  >;
+  getEvent(
+    key: "PriceSet"
+  ): TypedContractEvent<
+    PriceSetEvent.InputTuple,
+    PriceSetEvent.OutputTuple,
+    PriceSetEvent.OutputObject
+  >;
+  getEvent(
     key: "ProductAdded"
   ): TypedContractEvent<
     ProductAddedEvent.InputTuple,
     ProductAddedEvent.OutputTuple,
     ProductAddedEvent.OutputObject
+  >;
+  getEvent(
+    key: "ProductRecalled"
+  ): TypedContractEvent<
+    ProductRecalledEvent.InputTuple,
+    ProductRecalledEvent.OutputTuple,
+    ProductRecalledEvent.OutputObject
   >;
   getEvent(
     key: "ProductStageUpdated"
@@ -794,11 +1586,25 @@ export interface SupplyChain extends BaseContract {
     ProductStageUpdatedEvent.OutputObject
   >;
   getEvent(
+    key: "SensorSet"
+  ): TypedContractEvent<
+    SensorSetEvent.InputTuple,
+    SensorSetEvent.OutputTuple,
+    SensorSetEvent.OutputObject
+  >;
+  getEvent(
     key: "StockMoved"
   ): TypedContractEvent<
     StockMovedEvent.InputTuple,
     StockMovedEvent.OutputTuple,
     StockMovedEvent.OutputObject
+  >;
+  getEvent(
+    key: "TemperatureRecorded"
+  ): TypedContractEvent<
+    TemperatureRecordedEvent.InputTuple,
+    TemperatureRecordedEvent.OutputTuple,
+    TemperatureRecordedEvent.OutputObject
   >;
 
   filters: {
@@ -813,6 +1619,61 @@ export interface SupplyChain extends BaseContract {
       ActorAddedEvent.OutputObject
     >;
 
+    "ActorSuspended(address,bool)": TypedContractEvent<
+      ActorSuspendedEvent.InputTuple,
+      ActorSuspendedEvent.OutputTuple,
+      ActorSuspendedEvent.OutputObject
+    >;
+    ActorSuspended: TypedContractEvent<
+      ActorSuspendedEvent.InputTuple,
+      ActorSuspendedEvent.OutputTuple,
+      ActorSuspendedEvent.OutputObject
+    >;
+
+    "OrderUpdated(uint256,uint8,address)": TypedContractEvent<
+      OrderUpdatedEvent.InputTuple,
+      OrderUpdatedEvent.OutputTuple,
+      OrderUpdatedEvent.OutputObject
+    >;
+    OrderUpdated: TypedContractEvent<
+      OrderUpdatedEvent.InputTuple,
+      OrderUpdatedEvent.OutputTuple,
+      OrderUpdatedEvent.OutputObject
+    >;
+
+    "PaymentRefunded(uint256,address,uint256)": TypedContractEvent<
+      PaymentRefundedEvent.InputTuple,
+      PaymentRefundedEvent.OutputTuple,
+      PaymentRefundedEvent.OutputObject
+    >;
+    PaymentRefunded: TypedContractEvent<
+      PaymentRefundedEvent.InputTuple,
+      PaymentRefundedEvent.OutputTuple,
+      PaymentRefundedEvent.OutputObject
+    >;
+
+    "PaymentReleased(uint256,uint256,uint256)": TypedContractEvent<
+      PaymentReleasedEvent.InputTuple,
+      PaymentReleasedEvent.OutputTuple,
+      PaymentReleasedEvent.OutputObject
+    >;
+    PaymentReleased: TypedContractEvent<
+      PaymentReleasedEvent.InputTuple,
+      PaymentReleasedEvent.OutputTuple,
+      PaymentReleasedEvent.OutputObject
+    >;
+
+    "PriceSet(uint256,uint256,uint256)": TypedContractEvent<
+      PriceSetEvent.InputTuple,
+      PriceSetEvent.OutputTuple,
+      PriceSetEvent.OutputObject
+    >;
+    PriceSet: TypedContractEvent<
+      PriceSetEvent.InputTuple,
+      PriceSetEvent.OutputTuple,
+      PriceSetEvent.OutputObject
+    >;
+
     "ProductAdded(uint256,string)": TypedContractEvent<
       ProductAddedEvent.InputTuple,
       ProductAddedEvent.OutputTuple,
@@ -822,6 +1683,17 @@ export interface SupplyChain extends BaseContract {
       ProductAddedEvent.InputTuple,
       ProductAddedEvent.OutputTuple,
       ProductAddedEvent.OutputObject
+    >;
+
+    "ProductRecalled(uint256,address,string)": TypedContractEvent<
+      ProductRecalledEvent.InputTuple,
+      ProductRecalledEvent.OutputTuple,
+      ProductRecalledEvent.OutputObject
+    >;
+    ProductRecalled: TypedContractEvent<
+      ProductRecalledEvent.InputTuple,
+      ProductRecalledEvent.OutputTuple,
+      ProductRecalledEvent.OutputObject
     >;
 
     "ProductStageUpdated(uint256,uint8)": TypedContractEvent<
@@ -835,6 +1707,17 @@ export interface SupplyChain extends BaseContract {
       ProductStageUpdatedEvent.OutputObject
     >;
 
+    "SensorSet(address,bool)": TypedContractEvent<
+      SensorSetEvent.InputTuple,
+      SensorSetEvent.OutputTuple,
+      SensorSetEvent.OutputObject
+    >;
+    SensorSet: TypedContractEvent<
+      SensorSetEvent.InputTuple,
+      SensorSetEvent.OutputTuple,
+      SensorSetEvent.OutputObject
+    >;
+
     "StockMoved(uint256,uint8,address,uint256,uint256)": TypedContractEvent<
       StockMovedEvent.InputTuple,
       StockMovedEvent.OutputTuple,
@@ -844,6 +1727,17 @@ export interface SupplyChain extends BaseContract {
       StockMovedEvent.InputTuple,
       StockMovedEvent.OutputTuple,
       StockMovedEvent.OutputObject
+    >;
+
+    "TemperatureRecorded(uint256,address,int16,bool)": TypedContractEvent<
+      TemperatureRecordedEvent.InputTuple,
+      TemperatureRecordedEvent.OutputTuple,
+      TemperatureRecordedEvent.OutputObject
+    >;
+    TemperatureRecorded: TypedContractEvent<
+      TemperatureRecordedEvent.InputTuple,
+      TemperatureRecordedEvent.OutputTuple,
+      TemperatureRecordedEvent.OutputObject
     >;
   };
 }

@@ -15,16 +15,16 @@ export default function HistoryPage() {
   const products = data?.products.filter((p) => !productId || p.id === productId) ?? []
 
   return (
-    <DashboardPageShell heading="History" subheading="Who acted, when and where">
+    <DashboardPageShell heading="History" subheading="Every step of every product: who, when and where.">
       {loading ? (
         <DashboardSkeleton />
       ) : !data || data.products.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No products yet. Create one from Order Materials.</p>
+        <p className="text-muted-foreground">No products yet. Create one from Order Materials.</p>
       ) : (
-        <div className="mx-auto max-w-4xl space-y-6">
+        <div className="space-y-6">
           <ProductFilter products={data.products} value={productId} onChange={setProductId} />
           {products.map((p) => (
-            <Card key={p.id} className="shadow-sm">
+            <Card key={p.id}>
               <CardHeader>
                 <CardTitle>
                   #{p.id} {p.name}

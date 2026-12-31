@@ -2,54 +2,68 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Boxes, ChartColumn, History, Home, PackageCheck, ShieldCheck, Truck, UserCog } from "lucide-react";
+import { navGroups } from "@/components/dashboard/nav-items";
 import { cn } from "@/lib/utils";
-
-const navItems = [
-  { href: "/", label: "Home", icon: Home },
-  { href: "/register-roles", label: "Register Roles", icon: UserCog },
-  { href: "/order-materials", label: "Order Materials", icon: PackageCheck },
-  { href: "/track-materials", label: "Track Materials", icon: ShieldCheck },
-  { href: "/supply-materials", label: "Supply Materials", icon: Truck },
-  { href: "/stock", label: "Stock", icon: Boxes },
-  { href: "/history", label: "History", icon: History },
-  { href: "/dashboard", label: "Dashboard", icon: ChartColumn },
-];
 
 export function DashboardSidebar() {
   const pathname = usePathname();
 
   return (
-    <aside className="hidden w-64 shrink-0 border-r bg-muted/30 md:block">
-      <div className="flex h-full flex-col p-4">
-        <div className="mb-6 rounded-xl border bg-background p-4 shadow-sm">
-          <p className="text-xs uppercase tracking-wide text-muted-foreground">
-            Supply Chain
-          </p>
-          <p className="mt-1 text-sm font-semibold">Operations Console</p>
-        </div>
-        <nav className="space-y-1">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = pathname === item.href;
-
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
-                  "hover:bg-accent hover:text-accent-foreground",
-                  isActive && "bg-accent text-accent-foreground",
-                )}
-              >
-                <Icon className="h-4 w-4" />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
-        </nav>
-      </div>
+    <aside className="sticky top-0 hidden h-screen w-60 shrink-0 overflow-y-auto border-r bg-sidebar p-4 md:block">
+      <p className="px-3 py-2 text-lg font-semibold">Supply Chain</p>
+      <nav className="mt-4 space-y-6">
+        {navGroups.map((group) => (
+          <div key={group.title ?? "home"} className="space-y-1">
+            {group.title && <p className="px-3 pb-1 text-sm text-muted-foreground">{group.title}</p>}
+            {group.items.map((item) => {
+              const Icon = item.icon;
+              const isActive = pathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={isActive ? "page" : undefined}
+                  className={cn(
+                    "flex items-center gap-3 rounded-lg px-3 py-2 text-sm hover:bg-muted",
+                    isActive && "bg-accent font-medium text-accent-foreground hover:bg-accent",
+                  )}
+                >
+                  <Icon className="h-4 w-4" />
+                  {item.label}
+                </Link>
+              );
+            })}
+          </div>
+        ))}
+      </nav>
     </aside>
+  );
+}
+
+/** Same links as the sidebar, in one scrollable row for phones. */
+export function MobileNav() {
+  const pathname = usePathname();
+
+  return (
+    <nav className="flex gap-1 overflow-x-auto px-4 pb-2 md:hidden">
+      {navGroups
+        .flatMap((group) => group.items)
+        .map((item) => {
+          const isActive = pathname === item.href;
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={isActive ? "page" : undefined}
+              className={cn(
+                "shrink-0 rounded-lg px-3 py-2 text-sm",
+                isActive && "bg-accent font-medium text-accent-foreground",
+              )}
+            >
+              {item.label}
+            </Link>
+          );
+        })}
+    </nav>
   );
 }

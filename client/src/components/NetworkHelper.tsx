@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { showNotification } from './Notification'
 import { switchToNetwork } from '@/lib/web3'
+import { networkName } from '@/lib/networks'
 import deployments from '../deployments.json'
 
 export default function NetworkHelper() {
@@ -47,15 +48,11 @@ export default function NetworkHelper() {
     }
   }, [])
 
-  const handleSwitchNetwork = async () => {
+  const handleSwitchNetwork = async (chainId: string) => {
     try {
-      // Switch to the first available network (usually 1337)
-      const availableNetworks = Object.keys(deployments.networks)
-      if (availableNetworks.length > 0) {
-        await switchToNetwork(availableNetworks[0])
-        setShowHelper(false)
-        window.location.reload()
-      }
+      await switchToNetwork(chainId)
+      setShowHelper(false)
+      window.location.reload()
     } catch (err: any) {
       showNotification(`Failed to switch network: ${err?.message || 'Unknown error'}`, 'error')
     }
@@ -74,15 +71,18 @@ export default function NetworkHelper() {
         <div className="ml-3 flex-1">
           <h3 className="text-sm font-medium">Wrong Network</h3>
           <p className="mt-1 text-sm">
-            You&apos;re connected to network {currentNetwork || 'unknown'}. The contract is deployed on network 1337. Please switch to network 1337 or deploy the contract to network {currentNetwork}.
+            Your wallet is on {currentNetwork ? networkName(currentNetwork) : 'an unknown network'}, where this contract does not exist. Switch network to continue.
           </p>
-          <div className="mt-3">
-            <button
-              onClick={handleSwitchNetwork}
-              className="bg-yellow-500 hover:bg-yellow-600 text-white font-semibold py-2 px-4 rounded text-sm"
-            >
-              Switch to Network 1337
-            </button>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {Object.keys(deployments.networks).map((chainId) => (
+              <button
+                key={chainId}
+                onClick={() => handleSwitchNetwork(chainId)}
+                className="bg-yellow-500 hover:bg-yellow-600 text-white font-semibold py-2 px-4 rounded text-sm"
+              >
+                Switch to {networkName(chainId)}
+              </button>
+            ))}
             <button
               onClick={() => setShowHelper(false)}
               className="ml-2 text-yellow-700 hover:text-yellow-900 text-sm font-medium"

@@ -8,7 +8,7 @@ import { ProductFilter } from '@/components/supply/product-filter'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useChainData } from '@/hooks/useChainData'
-import { stockUnits } from '@/lib/chainData'
+import { STOCK_ROLES, stockUnits } from '@/lib/chainData'
 import { ROLE, ROLE_LABELS } from '@/lib/supplyChain'
 
 export default function StockPage() {
@@ -16,32 +16,32 @@ export default function StockPage() {
   const [productId, setProductId] = useState('')
 
   const products = data?.products.filter((p) => !productId || p.id === productId) ?? []
-  const holders = data?.actors.filter((a) => a.role !== ROLE.SUPPLIER) ?? []
+  const holders = data?.actors.filter((a) => STOCK_ROLES.includes(a.role)) ?? []
   const movements =
-    data?.movements.filter((m) => m.quantity > 0 && (!productId || m.productId === Number(productId))) ?? []
+    data?.movements.filter((m) => (m.fromRole !== ROLE.NONE || m.toRole !== ROLE.NONE) && (!productId || m.productId === Number(productId))) ?? []
 
   return (
-    <DashboardPageShell heading="Stock" subheading="Units held by each actor">
+    <DashboardPageShell heading="Stock" subheading="How many units each company holds right now.">
       {loading ? (
         <DashboardSkeleton />
       ) : !data || data.products.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No products yet. Create one from Order Materials.</p>
+        <p className="text-muted-foreground">No products yet. Create one from Order Materials.</p>
       ) : (
-        <div className="mx-auto max-w-6xl space-y-6">
+        <div className="space-y-6">
           <ProductFilter products={data.products} value={productId} onChange={setProductId} />
 
-          <Card className="shadow-sm">
+          <Card>
             <CardHeader>
               <CardTitle>Current stock</CardTitle>
-              <CardDescription>The contract refuses any movement larger than these numbers.</CardDescription>
+              <CardDescription>Nobody can send or sell more units than they hold.</CardDescription>
             </CardHeader>
             <CardContent>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Actor</TableHead>
+                    <TableHead>Company</TableHead>
                     <TableHead>Role</TableHead>
-                    <TableHead>Place</TableHead>
+                    <TableHead>City</TableHead>
                     {products.map((p) => (
                       <TableHead key={p.id} className="text-right">
                         #{p.id} {p.name}
@@ -75,15 +75,15 @@ export default function StockPage() {
             </CardContent>
           </Card>
 
-          <Card className="shadow-sm">
+          <Card>
             <CardHeader>
-              <CardTitle>Stock movements</CardTitle>
-              <CardDescription>Newest first.</CardDescription>
+              <CardTitle>Movements</CardTitle>
+              <CardDescription>Units that changed hands, newest first.</CardDescription>
             </CardHeader>
             <CardContent>
               {movements.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  No units have been manufactured yet. Run steps 1 and 2 on Supply Materials.
+                  No units have been made yet. Run steps 1 and 2 on Supply Materials.
                 </p>
               ) : (
                 <MovementsTable movements={movements.toReversed()} actors={data.actors} products={data.products} />

@@ -6,6 +6,9 @@ async function main() {
   console.log('Deploying SupplyChain contract...')
 
   const [deployer] = await ethers.getSigners()
+  if (!deployer) {
+    throw new Error('No private key for this network. Run deploy-sepolia.bat, or "npx hardhat vars set SEPOLIA_PRIVATE_KEY".')
+  }
   console.log('Deploying with account:', deployer.address)
   
   const balance = await ethers.provider.getBalance(deployer.address)

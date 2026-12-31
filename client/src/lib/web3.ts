@@ -1,6 +1,7 @@
 import Web3 from 'web3'
 import { SupplyChainArtifact } from './contracts'
 import deployments from '../deployments.json'
+import { NETWORKS } from './networks'
 
 declare global {
   interface Window {
@@ -79,6 +80,8 @@ export const switchToNetwork = async (chainId: string | number) => {
   } catch (switchError: any) {
     // This error code indicates that the chain has not been added to MetaMask
     if (switchError.code === 4902) {
+      const network = NETWORKS[String(chainIdNum)]
+      if (!network) throw new Error(`Unknown network ${chainIdNum}`)
       // Try to add the network
       try {
         await window.ethereum.request({
@@ -86,16 +89,14 @@ export const switchToNetwork = async (chainId: string | number) => {
           params: [
             {
               chainId: chainIdHex,
-              chainName: chainIdNum === 5777 ? 'Ganache Local' : 'Hardhat Local',
+              chainName: network.name,
               nativeCurrency: {
                 name: 'ETH',
                 symbol: 'ETH',
                 decimals: 18,
               },
-              // Hardhat node (chainId 1337) -> 8545, Ganache (5777) -> 7545
-              rpcUrls: chainIdNum === 5777
-                ? ['http://127.0.0.1:7545']
-                : ['http://127.0.0.1:8545'],
+              rpcUrls: [network.rpcUrl],
+              ...(network.explorer && { blockExplorerUrls: [network.explorer] }),
             },
           ],
         })

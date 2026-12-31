@@ -1,6 +1,3 @@
-import { ArrowUpRight } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-
 type StatCardProps = {
   title: string;
   value: string;
@@ -9,17 +6,10 @@ type StatCardProps = {
 
 export function StatCard({ title, value, hint }: StatCardProps) {
   return (
-    <Card className="border shadow-sm transition-shadow hover:shadow-md">
-      <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground">
-          {title}
-        </CardTitle>
-        <ArrowUpRight className="h-4 w-4 text-muted-foreground" />
-      </CardHeader>
-      <CardContent>
-        <p className="text-2xl font-semibold tracking-tight">{value}</p>
-        <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
-      </CardContent>
-    </Card>
+    <div className="rounded-xl border bg-card p-5">
+      <p className="text-sm font-medium">{title}</p>
+      <p className="mt-2 text-3xl font-semibold">{value}</p>
+      <p className="mt-1 text-sm text-muted-foreground">{hint}</p>
+    </div>
   );
 }

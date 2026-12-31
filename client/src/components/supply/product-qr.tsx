@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { QRCodeCanvas } from 'qrcode.react'
 import { Download, QrCode } from 'lucide-react'
+import { DEFAULT_CHAIN_ID, readWalletChainId } from '@/lib/networks'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -21,6 +22,7 @@ const isLocalhost = (hostname: string) => ['localhost', '127.0.0.1', '[::1]'].in
 export function ProductQr({ productId, productName }: ProductQrProps) {
   const [urls, setUrls] = useState<string[] | null>(null)
   const [baseUrl, setBaseUrl] = useState('')
+  const [chainId, setChainId] = useState(DEFAULT_CHAIN_ID)
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -35,6 +37,7 @@ export function ProductQr({ productId, productName }: ProductQrProps) {
           found = []
         }
       }
+      setChainId((await readWalletChainId().catch(() => null)) ?? DEFAULT_CHAIN_ID)
       setUrls(found)
       setBaseUrl(found[0] ?? '')
     }
@@ -52,7 +55,8 @@ export function ProductQr({ productId, productName }: ProductQrProps) {
     )
   }
 
-  const link = `${baseUrl}/product/${productId}`
+  // The phone has no wallet, so the link says which blockchain to read
+  const link = `${baseUrl}/product/${productId}${chainId === DEFAULT_CHAIN_ID ? '' : `?network=${chainId}`}`
 
   const download = () => {
     const canvas = canvasRef.current

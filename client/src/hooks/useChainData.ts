@@ -1,7 +1,7 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { getContract } from '@/lib/web3'
+import { useCallback, useEffect, useState } from 'react'
+import { getActiveAccount, getContract } from '@/lib/web3'
 import { loadChainData, type ChainData } from '@/lib/chainData'
 import { parseTransactionError } from '@/lib/errorUtils'
 import { showNotification } from '@/components/Notification'
@@ -10,6 +10,11 @@ import { showNotification } from '@/components/Notification'
 export function useChainData() {
   const [data, setData] = useState<ChainData | null>(null)
   const [loading, setLoading] = useState(true)
+  const [account, setAccount] = useState('')
+  const [version, setVersion] = useState(0)
+
+  /** Reads everything again, after a transaction for example. */
+  const reload = useCallback(() => setVersion((v) => v + 1), [])
 
   useEffect(() => {
     let cancelled = false
@@ -17,7 +22,10 @@ export function useChainData() {
       try {
         const { contract } = await getContract()
         const loaded = await loadChainData(contract)
-        if (!cancelled) setData(loaded)
+        const active = await getActiveAccount()
+        if (cancelled) return
+        setData(loaded)
+        setAccount(active)
       } catch (err: unknown) {
         console.error('Error loading blockchain data:', err)
         if (!cancelled) showNotification(parseTransactionError(err).message, 'error')
@@ -29,7 +37,7 @@ export function useChainData() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [version])
 
-  return { data, loading }
+  return { data, loading, account, reload }
 }

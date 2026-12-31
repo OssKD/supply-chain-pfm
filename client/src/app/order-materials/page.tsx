@@ -1,17 +1,18 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { loadWeb3, getActiveAccount, getContract } from '@/lib/web3'
 import { checkIsRegisteredProducer } from '@/lib/contractUtils'
 import { parseTransactionError } from '@/lib/errorUtils'
 import { showNotification } from '@/components/Notification'
+import { DashboardSkeleton } from '@/components/dashboard/dashboard-skeleton'
 import { DashboardPageShell } from '@/components/dashboard/page-shell'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
-import { Badge } from '@/components/ui/badge'
 import {
   Table,
   TableBody,
@@ -20,14 +21,16 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { Notice } from '@/components/supply/notice'
+import { StageBadge } from '@/components/supply/stage-badge'
 import { ProductQrDialog } from '@/components/supply/product-qr'
 import { parsePositiveInt } from '@/lib/utils'
-import { type ProductRow, getStageBadgeClass, normalizeProduct } from '@/lib/supplyChain'
+import { loadProduct } from '@/lib/chainData'
+import type { ProductRow } from '@/lib/supplyChain'
 
 type ChainContract = Awaited<ReturnType<typeof getContract>>['contract']
 
 export default function OrderMaterials() {
-  const router = useRouter()
   const [currentAccount, setCurrentAccount] = useState('')
   const [loader, setLoader] = useState(true)
   const [supplyChain, setSupplyChain] = useState<ChainContract | null>(null)
@@ -35,7 +38,6 @@ export default function OrderMaterials() {
   const [productName, setProductName] = useState('')
   const [productDescription, setProductDescription] = useState('')
   const [productQuantity, setProductQuantity] = useState('')
-  const [productStages, setProductStages] = useState<{ [key: number]: string }>({})
   const [isProducer, setIsProducer] = useState(false)
   const [roleCounts, setRoleCounts] = useState({
     supplier: 0,
@@ -55,16 +57,12 @@ export default function OrderMaterials() {
 
       const productCount = Number(await contract.methods.productCtr().call())
       const productsById: { [key: number]: ProductRow } = {}
-      const stagesByProductId: { [key: number]: string } = {}
 
       for (let i = 0; i < productCount; i++) {
-        const raw = (await contract.methods.ProductStock(i + 1).call()) as Record<string, unknown>
-        productsById[i + 1] = normalizeProduct(raw)
-        stagesByProductId[i + 1] = await contract.methods.showStage(i + 1).call()
+        productsById[i + 1] = await loadProduct(contract, i + 1)
       }
 
       setProducts(productsById)
-      setProductStages(stagesByProductId)
 
       const supplierCount = Number(await contract.methods.supplierCtr().call())
       const producerCount = Number(await contract.methods.producerCtr().call())
@@ -139,287 +137,121 @@ export default function OrderMaterials() {
 
   if (loader) {
     return (
-      <div className="flex justify-center items-center min-h-screen bg-background">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-primary mx-auto mb-4" />
-          <h1 className="text-2xl font-bold text-foreground">Loading...</h1>
-        </div>
-      </div>
+      <DashboardPageShell heading="Order Materials" subheading="The producer creates a product and says how many units to make.">
+        <DashboardSkeleton />
+      </DashboardPageShell>
     )
   }
 
-  const rolesReady =
-    roleCounts.supplier > 0 &&
-    roleCounts.producer > 0 &&
-    roleCounts.distributor > 0 &&
-    roleCounts.seller > 0
+  const missingRoles = Object.entries(roleCounts)
+    .filter(([, count]) => count === 0)
+    .map(([role]) => role)
+  const rolesReady = missingRoles.length === 0
+  const productList = Object.values(products)
 
   return (
-    <DashboardPageShell heading="Order Materials" subheading="Create on-chain products">
-      <div className="mx-auto max-w-6xl">
-        <div className="rounded-2xl border bg-card shadow-sm p-6 mb-6">
-          <div className="flex justify-between items-center mb-4">
-            <div className="flex items-center space-x-4">
-              <div className="w-14 h-14 bg-linear-to-br from-green-500 to-emerald-500 rounded-xl flex items-center justify-center shadow-lg">
-                <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                </svg>
-              </div>
-              <div>
-                <h1 className="text-3xl font-bold text-foreground">Order Materials</h1>
-                <p className="text-muted-foreground text-sm">Add products the supply chain will move through stages</p>
-              </div>
-            </div>
-            <Button
-              variant="outline"
-              className="border-destructive/50 text-destructive hover:bg-destructive/10"
-              onClick={() => router.push('/')}
-            >
-              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-              </svg>
-              Home
-            </Button>
-          </div>
-          <div className="text-xs text-muted-foreground font-mono bg-muted p-2 rounded-lg">
-            <span className="font-semibold">Account:</span> {currentAccount}
-          </div>
-        </div>
+    <DashboardPageShell heading="Order Materials" subheading="The producer creates a product and says how many units to make.">
+      {!isProducer ? (
+        <Notice title="Switch to a producer account to add a product">
+          <p className="break-all">Your account {currentAccount} is not registered as a producer.</p>
+        </Notice>
+      ) : (
+        !rolesReady && (
+          <Notice title={`Still missing: ${missingRoles.join(', ')}`}>
+            <p>
+              All four roles are needed before the first product.{' '}
+              <Link href="/register-roles" className="underline">
+                Register roles
+              </Link>
+            </p>
+          </Notice>
+        )
+      )}
 
-        {!isProducer && (
-          <div className="mb-6 rounded-xl border border-red-500/30 bg-red-500/10 p-5 shadow-sm dark:bg-red-500/15">
-            <div className="flex items-start">
-              <div className="shrink-0">
-                <svg className="h-6 w-6 text-destructive" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                </svg>
+      <Card>
+        <CardHeader>
+          <CardTitle>New product</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleCreateProduct} className="space-y-5">
+            <div className="grid gap-5 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="product-name">Name</Label>
+                <Input id="product-name" onChange={handleProductNameChange} placeholder="TV 4K" value={productName} required disabled={isSubmitting} />
               </div>
-              <div className="ml-3 flex-1">
-                <h3 className="font-bold text-foreground mb-2">Access restricted</h3>
-                <p className="text-sm text-muted-foreground mb-2">
-                  Only a registered <span className="font-semibold text-foreground">producer</span> can call{' '}
-                  <span className="font-mono">addProduct</span>. Connect the wallet that was registered as a producer, or ask the contract owner to register this address on{' '}
-                  <span className="font-semibold text-foreground">Register roles</span>.
-                </p>
-                <div className="mt-3 space-y-1 text-xs text-muted-foreground">
-                  <p>
-                    <span className="font-semibold text-foreground">Your account:</span>{' '}
-                    <span className="font-mono">{currentAccount}</span>
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {isProducer && !rolesReady && (
-          <div className="mb-6 rounded-xl border border-amber-500/30 bg-amber-500/10 p-5 shadow-sm dark:bg-amber-500/15">
-            <div className="mb-4 flex items-start">
-              <div className="shrink-0">
-                <svg className="h-6 w-6 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                </svg>
-              </div>
-              <div className="ml-3 flex-1">
-                <h3 className="mb-2 font-bold text-foreground">Requirements not met</h3>
-                <p className="text-sm text-muted-foreground">
-                  The contract requires at least one supplier, producer, distributor, and seller before{' '}
-                  <span className="font-mono">addProduct</span>.
-                </p>
+              <div className="space-y-2">
+                <Label htmlFor="product-quantity">Units to make</Label>
+                <Input
+                  id="product-quantity"
+                  type="number"
+                  min={1}
+                  step={1}
+                  onChange={(event) => setProductQuantity(event.target.value)}
+                  placeholder="100"
+                  value={productQuantity}
+                  required
+                  disabled={isSubmitting}
+                />
               </div>
             </div>
-            <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-              <div
-                className={`rounded-lg border p-3 ${roleCounts.supplier > 0 ? 'border-emerald-500/30 bg-emerald-500/10 dark:bg-emerald-500/15' : 'border-destructive/30 bg-destructive/10 dark:bg-destructive/15'}`}
-              >
-                <div className="mb-2 flex items-center">
-                  <svg
-                    className={`mr-2 h-5 w-5 ${roleCounts.supplier > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'}`}
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    {roleCounts.supplier > 0 ? (
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    ) : (
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    )}
-                  </svg>
-                  <div className="text-xs font-semibold text-foreground">Supplier</div>
-                </div>
-                <div
-                  className={`text-lg font-bold ${roleCounts.supplier > 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-destructive'}`}
-                >
-                  {roleCounts.supplier} registered
-                </div>
-              </div>
-              <div
-                className={`rounded-lg border p-3 ${roleCounts.producer > 0 ? 'border-emerald-500/30 bg-emerald-500/10 dark:bg-emerald-500/15' : 'border-destructive/30 bg-destructive/10 dark:bg-destructive/15'}`}
-              >
-                <div className="mb-2 flex items-center">
-                  <svg
-                    className={`mr-2 h-5 w-5 ${roleCounts.producer > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'}`}
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    {roleCounts.producer > 0 ? (
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    ) : (
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    )}
-                  </svg>
-                  <div className="text-xs font-semibold text-foreground">Producer</div>
-                </div>
-                <div
-                  className={`text-lg font-bold ${roleCounts.producer > 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-destructive'}`}
-                >
-                  {roleCounts.producer} registered
-                </div>
-              </div>
-              <div
-                className={`rounded-lg border p-3 ${roleCounts.distributor > 0 ? 'border-emerald-500/30 bg-emerald-500/10 dark:bg-emerald-500/15' : 'border-destructive/30 bg-destructive/10 dark:bg-destructive/15'}`}
-              >
-                <div className="mb-2 flex items-center">
-                  <svg
-                    className={`mr-2 h-5 w-5 ${roleCounts.distributor > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'}`}
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    {roleCounts.distributor > 0 ? (
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    ) : (
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    )}
-                  </svg>
-                  <div className="text-xs font-semibold text-foreground">Distributor</div>
-                </div>
-                <div
-                  className={`text-lg font-bold ${roleCounts.distributor > 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-destructive'}`}
-                >
-                  {roleCounts.distributor} registered
-                </div>
-              </div>
-              <div
-                className={`rounded-lg border p-3 ${roleCounts.seller > 0 ? 'border-emerald-500/30 bg-emerald-500/10 dark:bg-emerald-500/15' : 'border-destructive/30 bg-destructive/10 dark:bg-destructive/15'}`}
-              >
-                <div className="mb-2 flex items-center">
-                  <svg
-                    className={`mr-2 h-5 w-5 ${roleCounts.seller > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'}`}
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    {roleCounts.seller > 0 ? (
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    ) : (
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    )}
-                  </svg>
-                  <div className="text-xs font-semibold text-foreground">Seller</div>
-                </div>
-                <div
-                  className={`text-lg font-bold ${roleCounts.seller > 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-destructive'}`}
-                >
-                  {roleCounts.seller} registered
-                </div>
-              </div>
-            </div>
-            <Button variant="outline" className="mt-4" onClick={() => router.push('/register-roles')}>
-              <svg className="mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
-              </svg>
-              Go to register roles
-            </Button>
-          </div>
-        )}
-
-        <Card className="mb-6 shadow-sm">
-          <CardHeader>
-            <CardTitle>Add product</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleCreateProduct} className="space-y-4">
-              <Input
-                type="text"
-                onChange={handleProductNameChange}
-                placeholder="Product name"
-                value={productName}
-                required
-                disabled={isSubmitting}
-              />
+            <div className="space-y-2">
+              <Label htmlFor="product-description">Description</Label>
               <Textarea
+                id="product-description"
                 onChange={handleProductDescriptionChange}
-                placeholder="Product description"
+                placeholder="55 inch television"
                 value={productDescription}
                 required
                 disabled={isSubmitting}
-                rows={4}
+                rows={2}
               />
-              <Input
-                type="number"
-                min={1}
-                step={1}
-                onChange={(event) => setProductQuantity(event.target.value)}
-                placeholder="Quantity to manufacture (units), e.g. 100"
-                aria-label="Quantity to manufacture"
-                value={productQuantity}
-                required
-                disabled={isSubmitting}
-              />
-              <Button type="submit" className="w-full" disabled={!isProducer || !rolesReady || isSubmitting}>
-                {isSubmitting ? 'Submitting…' : 'Add product'}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
+            </div>
+            <Button type="submit" className="px-6" disabled={!isProducer || !rolesReady || isSubmitting}>
+              {isSubmitting ? 'Adding product…' : 'Add product'}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
 
-        <Card className="shadow-sm">
-          <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle>Products</CardTitle>
-            <Badge variant="secondary">Total: {Object.keys(products).length}</Badge>
-          </CardHeader>
-          <CardContent>
-            {Object.keys(products).length === 0 ? (
-              <p className="text-sm text-muted-foreground">No products yet. Add one above, then advance stages on Supply Materials.</p>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>ID</TableHead>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Description</TableHead>
-                    <TableHead className="text-right">Quantity</TableHead>
-                    <TableHead>Current stage</TableHead>
-                    <TableHead>QR code</TableHead>
+      <Card>
+        <CardHeader>
+          <CardTitle>Products ({productList.length})</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {productList.length === 0 ? (
+            <p className="text-muted-foreground">No products yet. Add the first one above.</p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Product</TableHead>
+                  <TableHead>Description</TableHead>
+                  <TableHead className="text-right">Units</TableHead>
+                  <TableHead>Stage</TableHead>
+                  <TableHead>QR code</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {productList.map((product) => (
+                  <TableRow key={product.id}>
+                    <TableCell className="font-medium">
+                      #{product.id} {product.name}
+                    </TableCell>
+                    <TableCell className="max-w-64 truncate text-muted-foreground">{product.description}</TableCell>
+                    <TableCell className="text-right tabular-nums">{product.quantity}</TableCell>
+                    <TableCell>
+                      <StageBadge stage={Number(product.stage)} recalled={product.recall !== null} />
+                    </TableCell>
+                    <TableCell>
+                      <ProductQrDialog productId={Number(product.id)} productName={product.name} />
+                    </TableCell>
                   </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {Object.keys(products).map((key) => {
-                    const chainProductId = parseInt(key, 10)
-                    const stage = productStages[chainProductId]
-                    return (
-                      <TableRow key={key}>
-                        <TableCell className="font-medium">{products[chainProductId].id}</TableCell>
-                        <TableCell>{products[chainProductId].name}</TableCell>
-                        <TableCell>{products[chainProductId].description}</TableCell>
-                        <TableCell className="text-right tabular-nums">{products[chainProductId].quantity}</TableCell>
-                        <TableCell>
-                          <Badge className={getStageBadgeClass(stage)}>{stage}</Badge>
-                        </TableCell>
-                        <TableCell>
-                          <ProductQrDialog productId={chainProductId} productName={products[chainProductId].name} />
-                        </TableCell>
-                      </TableRow>
-                    )
-                  })}
-                </TableBody>
-              </Table>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
     </DashboardPageShell>
   )
 }
